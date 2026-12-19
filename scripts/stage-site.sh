@@ -12,7 +12,16 @@ out="${1:?usage: stage-site.sh <out> [--link <packages dir>]}"
 rm -rf "$out"
 mkdir -p "$out/engine"
 cp -R "$here/web/dist/." "$out/"
-cp "$here"/engine/jit/boxedwine.{html,js,wasm,css} "$here"/engine/jit/boxedwine-shell.js "$here"/engine/jit/fsfs.js "$out/engine/"
+cp "$here"/engine/jit/boxedwine.{js,wasm,css} "$here"/engine/jit/boxedwine-shell.js "$here"/engine/jit/fsfs.js "$out/engine/"
+# The engine page gets one addition: web/public/engine/guard.js (served from web/dist) runs
+# before any engine script. See that file and records/security-audit-001.md.
+node -e '
+const fs = require("fs");
+const html = fs.readFileSync(process.argv[1], "utf8");
+const at = html.indexOf("<script");
+if (at < 0 || !fs.existsSync(process.argv[3])) { console.error("stage-site: cannot add guard.js"); process.exit(1); }
+fs.writeFileSync(process.argv[2], html.slice(0, at) + "<script src=guard.js></script>" + html.slice(at));
+' "$here/engine/jit/boxedwine.html" "$out/engine/boxedwine.html" "$out/engine/guard.js"
 # Boxedwine asks for an optional pre-built JIT cache: wasm-jit-modules.zip, or
 # <app>-jit-modules.zip for games mounted with app=. A recorded cache made start-up no
 # faster and added 36 MB (records/jit-cache.md), so ship empty ones: an empty zip

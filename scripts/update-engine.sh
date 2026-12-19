@@ -18,5 +18,6 @@ cp "$src"/boxedwine.html "$src"/boxedwine.js "$src"/boxedwine.wasm "$src"/boxedw
 commit="$(git -C "$here/vendor/boxedwine" rev-parse --short=8 HEAD 2>/dev/null || echo unknown)"
 emcc="$(source "$HOME/emsdk/emsdk_env.sh" >/dev/null 2>&1; emcc --version 2>/dev/null | head -1 || echo unknown)"
 printf 'Boxedwine %s, build %s\n%s\n' "$commit" "$build" "$emcc" > "$dest/BUILD.txt"
-echo "Engine copied to $dest"
+(cd "$dest" && shasum -a 256 boxedwine.html boxedwine.js boxedwine.wasm boxedwine-shell.js boxedwine.css fsfs.js > SHA256SUMS)
+echo "Engine copied to $dest (checksums in SHA256SUMS)"
 python3 "$here/scripts/engine-csp-hashes.py" "$dest/boxedwine.html" | sed 's/^/Inline handler hashes (must match web\/public\/_headers): /'

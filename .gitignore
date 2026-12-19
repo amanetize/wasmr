@@ -10,4 +10,4 @@ dist/
 *.log
 web/test-results/
 web/playwright-report/
-deploy/
+/deploy/

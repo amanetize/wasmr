@@ -1,0 +1,33 @@
+# Weekly passive scan of the live site with OWASP ZAP's baseline scan: it crawls the
+# pages and checks headers, cookies and exposed files, without attacking anything.
+# New alerts open (or update) an issue titled "ZAP baseline: wasmr.pages.dev".
+# Accepted alerts are listed with reasons in .github/zap-rules.tsv.
+name: ZAP baseline
+
+on:
+  schedule:
+    - cron: "23 4 * * 1" # Mondays 04:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write # open or update the report issue
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Baseline scan
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
+        with:
+          target: https://wasmr.pages.dev
+          rules_file_name: .github/zap-rules.tsv
+          cmd_options: -a -j
+          issue_title: "ZAP baseline: wasmr.pages.dev"
+          fail_action: false

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Check a staged site against Cloudflare Pages' free-plan limits and the catalog:
 // every file 25 MiB or less, under 20,000 files, at most 100 _headers rules, and
-// every catalog package present with all of its pieces.
+// every catalog package present with all of its pieces, and the committed engine
+// matching its recorded checksums (engine/jit/SHA256SUMS).
 // Usage: node scripts/check-deploy.mjs <site dir>
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
@@ -51,6 +52,15 @@ for (const item of items) {
   } catch {
     problems.push(`${item.file}: pieces missing in packages/${item.sha256.slice(0, 16)}/`);
   }
+}
+
+const { createHash } = await import("node:crypto");
+const sums = await readFile(join(here, "engine/jit/SHA256SUMS"), "utf8").catch(() => "");
+if (!sums) problems.push("engine/jit/SHA256SUMS missing");
+for (const line of sums.trim().split("\n").filter(Boolean)) {
+  const [hash, name] = line.split(/\s+/);
+  const actual = createHash("sha256").update(await readFile(join(here, "engine/jit", name))).digest("hex");
+  if (actual !== hash) problems.push(`engine/jit/${name} doesn't match SHA256SUMS`);
 }
 
 console.log(`${count} files, ${(bytes / 2 ** 20).toFixed(0)} MiB, ${rules} header rules, ${items.length} packages`);

@@ -274,6 +274,7 @@ R2 and a custom domain; Firefox, Safari and mobile; 64-bit games; multiplayer; u
 - Glitch lines at startup (Phase 1, not yet reproduced or captured). Watch for them in Phase 2 and record which renderer and transition they appear in.
 - Controller input made from synthetic browser events is unverified until tested.
 
+- **Security audit 001 (2026-12-19):** `records/security-audit-001.md`. Separate-verifier audit. 8 findings confirmed (1 medium, 4 low, 3 informational), 7 rejected, 3 new informational notes. All fixed. Added Semgrep and TruffleHog on every PR and push, a weekly OWASP ZAP baseline of the live site, and a ClamAV scan of game files on every deploy.
 - **Backend loop (2026-12-19):** audit `anti-slop/audit-004-backend-2026-12-19.md`. Done: `_headers` as the single header source (the local server reads it), enforced CSP (strict site policy; engine policy with `'wasm-unsafe-eval'` and hashed inline handlers), and a security smoke test. Decided: pieces of 16 MiB, put back together through the service worker; deploy with GitHub Actions + Wrangler, game files fetched from boxedwine.org and checked by SHA-256; address `wasmr.pages.dev`. Built: packaging, staging, limit check and `.github/workflows/deploy.yml` (not yet run on GitHub).
 
 ## Living room rebuild (2026-12-19)

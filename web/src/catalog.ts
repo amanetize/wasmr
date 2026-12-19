@@ -39,8 +39,6 @@ import runtime from "./runtime.json";
 /** Runtime shared by every game: the Wine filesystem the engine boots from. */
 export const RUNTIME = runtime;
 
-export { CACHE_VERSION } from "./version";
-
 const modules = import.meta.glob<GameProfile>("../../profiles/*.json", {
   eager: true,
   import: "default",

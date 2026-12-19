@@ -58,8 +58,8 @@ async function loadHeaderRules() {
 }
 
 async function headersFor(pathname) {
-  // Pages' default when no rule sets one.
-  const out = { "Cache-Control": "public, max-age=0, must-revalidate" };
+  // Pages' defaults, before the rules apply (they may override or remove them).
+  const out = { "Cache-Control": "public, max-age=0, must-revalidate", "Access-Control-Allow-Origin": "*" };
   for (const rule of await loadHeaderRules()) {
     if (!rule.re.test(pathname)) continue;
     for (const [name, value] of rule.headers) {

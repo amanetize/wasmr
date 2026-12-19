@@ -4,7 +4,7 @@ import { type CheckRow, checkDevice, limitedBrowserHint, rowsFor, verdict } from
 import { setBackdrop } from "./feature";
 import { el, formatBytes, formatDuration } from "./format";
 import { picture } from "./images";
-import { cachedBytes, ensureFiles, registerServiceWorker } from "./packages";
+import { cachedBytes, ensureFiles, registerServiceWorker, useLatestWorker } from "./packages";
 import { sessionTracker } from "./stats";
 
 // ---- Engine page access (same origin, so the parent can reach into it) ----
@@ -467,6 +467,7 @@ async function main(): Promise<void> {
 
   // 2–3. Downloads
   setStep(1, "active");
+  await useLatestWorker();
   const runtimeBytes = files[0].bytes;
   try {
     await ensureFiles(files, (p) => {

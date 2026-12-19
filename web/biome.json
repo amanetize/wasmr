@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "files": {
-    "includes": ["src/**", "e2e/**", "*.ts", "sw.template.js"]
+    "includes": ["src/**", "e2e/**", "*.ts", "sw.template.js", "public/engine/guard.js"]
   },
   "formatter": {
     "enabled": true,

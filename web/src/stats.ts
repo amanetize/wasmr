@@ -1,6 +1,8 @@
 // Play history, kept only in this browser. Time counts only while a game is
 // actually running: not while loading, paused, or in a hidden tab.
 
+import { readObjectMap } from "./local";
+
 const KEY = "wasmr.stats";
 
 export interface GameStats {
@@ -12,11 +14,7 @@ export interface GameStats {
 type All = Record<string, GameStats>;
 
 function readAll(): All {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) ?? "{}") as All;
-  } catch {
-    return {};
-  }
+  return readObjectMap<GameStats>(KEY);
 }
 
 export function statsFor(id: string): GameStats {

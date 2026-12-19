@@ -4,7 +4,9 @@
 // pieces are in, they are joined into the original file, which the service worker
 // (sw.template.js) serves to the engine.
 
-import { CACHE_VERSION, type PackageFile, piecesUrl } from "./catalog";
+import { type PackageFile, piecesUrl } from "./catalog";
+import { readObjectMap } from "./local";
+import { GAMES_CACHE, PIECES_CACHE } from "./version";
 
 export type FileSpec = PackageFile;
 
@@ -12,11 +14,7 @@ export type FileSpec = PackageFile;
 const INSTALLED_KEY = "wasmr.installed";
 type Installed = Record<string, { version: string; at: number }>;
 function readInstalled(): Installed {
-  try {
-    return JSON.parse(localStorage.getItem(INSTALLED_KEY) ?? "{}") as Installed;
-  } catch {
-    return {};
-  }
+  return readObjectMap<{ version: string; at: number }>(INSTALLED_KEY);
 }
 function writeInstalled(v: Installed): void {
   localStorage.setItem(INSTALLED_KEY, JSON.stringify(v));
@@ -25,8 +23,6 @@ export function installedVersion(url: string): string | null {
   return readInstalled()[url]?.version ?? null;
 }
 
-/** Pieces waiting to be joined. Starts with CACHE_VERSION so cache clean-up keeps it. */
-const PIECES_CACHE = `${CACHE_VERSION}-pieces`;
 const PARALLEL = 3;
 
 export interface Manifest {
@@ -66,6 +62,7 @@ export function registerServiceWorker(): Promise<boolean> {
       const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
       watchForUpdates(reg);
       await navigator.serviceWorker.ready;
+      await adoptLegacyCaches();
       // Ask the browser not to evict stored games and saves. A false answer is fine.
       try {
         await navigator.storage?.persist?.();
@@ -79,6 +76,53 @@ export function registerServiceWorker(): Promise<boolean> {
     }
   })();
   return storageReady;
+}
+
+/**
+ * Earlier versions kept games in "wasmr-v1-…" caches. Copy their game files and pieces into
+ * the current caches so nothing downloads again. Copy only: an older service worker may still
+ * be reading them; the new one deletes them once it takes over (sw.template.js).
+ */
+async function adoptLegacyCaches(): Promise<void> {
+  const games = await caches.open(GAMES_CACHE);
+  const pieces = await caches.open(PIECES_CACHE);
+  for (const key of await caches.keys()) {
+    if (!key.startsWith("wasmr-v1-")) continue;
+    const old = await caches.open(key);
+    for (const req of await old.keys()) {
+      const path = new URL(req.url).pathname;
+      const target = path.endsWith(".zip") ? games : path.startsWith("/packages/") ? pieces : null;
+      if (!target || (await target.match(path))) continue;
+      const res = await old.match(req);
+      if (res) await target.put(path, res);
+    }
+  }
+}
+
+/**
+ * Before a game starts, make sure the newest service worker is in charge, so the engine files
+ * it serves match this page. Nothing is running yet, so switching now interrupts nothing.
+ */
+export async function useLatestWorker(): Promise<void> {
+  const reg = await navigator.serviceWorker?.getRegistration();
+  if (!reg) return;
+  await reg.update().catch(() => {});
+  const next = reg.installing ?? reg.waiting;
+  if (!next) return;
+  if (next.state === "installing") {
+    await new Promise<void>((resolve) => {
+      const done = () => next.state !== "installing" && resolve();
+      next.addEventListener("statechange", done);
+      setTimeout(resolve, 10_000);
+    });
+  }
+  if (next.state !== "installed") return;
+  const switched = new Promise<void>((resolve) => {
+    navigator.serviceWorker.addEventListener("controllerchange", () => resolve(), { once: true });
+    setTimeout(resolve, 10_000);
+  });
+  next.postMessage({ type: "SKIP_WAITING" });
+  await switched;
 }
 
 // ------------------------------------------------------------ site updates
@@ -123,7 +167,7 @@ export function applyUpdate(): void {
 
 export async function isCached(url: string): Promise<boolean> {
   if (!(await registerServiceWorker())) return false;
-  const cache = await caches.open(CACHE_VERSION);
+  const cache = await caches.open(GAMES_CACHE);
   return (await cache.match(url)) !== undefined;
 }
 
@@ -136,7 +180,7 @@ export async function cachedBytes(files: FileSpec[]): Promise<number> {
 /** Download every missing file. Reports combined progress across all files. */
 export async function ensureFiles(files: FileSpec[], onProgress: (p: Progress) => void, signal?: AbortSignal): Promise<void> {
   if (!(await registerServiceWorker())) throw new StorageUnavailableError("Cache Storage unavailable");
-  const cache = await caches.open(CACHE_VERSION);
+  const cache = await caches.open(GAMES_CACHE);
   const pieceCache = await caches.open(PIECES_CACHE);
   const missing: FileSpec[] = [];
   for (const f of files) if (!(await cache.match(f.url))) missing.push(f);
@@ -235,7 +279,7 @@ async function downloadPiece(
 /** Delete stored files. Returns the bytes freed (as listed in the specs). */
 export async function removeFiles(files: FileSpec[]): Promise<number> {
   if (!(await registerServiceWorker())) return 0;
-  const cache = await caches.open(CACHE_VERSION);
+  const cache = await caches.open(GAMES_CACHE);
   let freed = 0;
   const installed = readInstalled();
   for (const f of files) {
@@ -258,15 +302,8 @@ export type VerifyResult = "ok" | "missing" | "damaged";
 /** Check a stored file against its SHA-256. Reads the whole file, so allow a few seconds per 100 MB. */
 export async function verifyFile(f: FileSpec): Promise<VerifyResult> {
   if (!(await registerServiceWorker())) return "missing";
-  const cache = await caches.open(CACHE_VERSION);
+  const cache = await caches.open(GAMES_CACHE);
   const res = await cache.match(f.url);
   if (!res) return "missing";
   return (await sha256Hex(await res.arrayBuffer())) === f.sha256 ? "ok" : "damaged";
-}
-
-/** Remove caches from older engine versions. */
-export async function pruneOldCaches(): Promise<void> {
-  for (const key of await caches.keys()) {
-    if (key.startsWith("wasmr-") && !key.startsWith(CACHE_VERSION)) await caches.delete(key);
-  }
 }

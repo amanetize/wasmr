@@ -25,3 +25,40 @@ test("a game starts with no security policy violations", async ({ page }) => {
   expect(violations).toEqual([]);
   expect(failed).toEqual([]);
 });
+
+// The engine page must not take its setup from a crafted link (records/security-audit-001.md, C1/C2).
+const INJECT = "overlayBase=http%3A%2F%2F%5B%3Cb%20id%3Dinjected%3Ex%3C%2Fb%3E";
+
+test("opening the engine page directly sends you to the library", async ({ page }) => {
+  await page.goto(`/engine/boxedwine?overlay=x.zip&p=a.exe&${INJECT}`);
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator("#injected")).toHaveCount(0);
+});
+
+test("inside the player, settings the player doesn't send are dropped", async ({ page }) => {
+  await page.goto("/play?game=halflife");
+  const frameEl = page.locator("iframe.engine");
+  await expect(frameEl).toHaveCount(1);
+  const crafted = `/engine/boxedwine?overlay=web-halflife-v56-r3.zip&p=c%3A%2Fweb-halflife.bat&${INJECT}&app-payload=UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA%3D%3D&extract=1`;
+  await frameEl.evaluate((f: HTMLIFrameElement, src) => {
+    f.src = src;
+  }, crafted);
+  await page.waitForTimeout(1500);
+  const frame = page.frames().find((f) => f.url().includes("/engine/boxedwine"));
+  expect(frame).toBeTruthy();
+  const url = new URL(frame?.url() ?? "");
+  for (const key of ["overlayBase", "app-payload", "extract"]) expect(url.searchParams.has(key)).toBe(false);
+  expect(url.searchParams.get("overlay")).toBe("web-halflife-v56-r3.zip");
+  await expect(frame?.locator("#injected") ?? page.locator("#none")).toHaveCount(0);
+});
+
+test("inside the player, a malformed setting stops the engine page", async ({ page }) => {
+  await page.goto("/play?game=halflife");
+  const frameEl = page.locator("iframe.engine");
+  await frameEl.evaluate((f: HTMLIFrameElement) => {
+    f.src = "/engine/boxedwine?overlay=%3Cb%3Ex.zip&p=a.exe";
+  });
+  await page.waitForTimeout(1500);
+  const frame = page.frames().find((f) => f.url().includes("/engine/boxedwine"));
+  expect(await frame?.evaluate(() => document.querySelectorAll("script, canvas, b").length)).toBe(0);
+});

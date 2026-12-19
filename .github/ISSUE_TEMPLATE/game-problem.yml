@@ -1,0 +1,37 @@
+name: Game problem
+description: A game won't start, crashes, or runs badly.
+labels: [game problem]
+body:
+  - type: dropdown
+    id: game
+    attributes:
+      label: Game
+      options: [Half-Life Uplink, Max Payne, Need for Speed Hot Pursuit 2]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What did you expect, and what happened instead? Which loading step did it stop on?
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: e.g. Chrome 159
+    validations:
+      required: true
+  - type: input
+    id: computer
+    attributes:
+      label: Computer
+      description: From the "This computer" panel on the loading screen, if you can.
+      placeholder: e.g. MacBook Air M2, 16 GB
+  - type: textarea
+    id: console
+    attributes:
+      label: Console messages
+      description: Optional. Open the browser's developer tools (F12), copy any red messages from the Console tab.
+      render: text

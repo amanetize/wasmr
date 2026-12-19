@@ -64,6 +64,10 @@ jobs:
           restore-keys: boxedwine-sources-
 
       - name: Download and verify game files
+        env:
+          # boxedwine.org refuses GitHub's machines, so the files come from this repository's
+          # "game-files" release first. Checksums are verified whichever source answers.
+          WASMR_MIRROR: https://github.com/${{ github.repository }}/releases/download/game-files/
         run: node scripts/package.mjs --download --cache runtime/downloads --out runtime/packages
 
       # The game files come from a third party (boxedwine.org). Scan them, including inside

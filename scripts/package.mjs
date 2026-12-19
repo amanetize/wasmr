@@ -7,8 +7,9 @@
 // The folder name changes whenever the content does, so pieces can be cached forever.
 //
 // Sources are looked up locally first (--cache, games/reference, runtime/filesystems).
-// With --download, missing ones are fetched from the profile's `source` URL. Every
-// source is checked against its pinned size and SHA-256 before it is split.
+// With --download, missing ones are fetched from the mirror in WASMR_MIRROR first (the
+// repository's "game-files" release, set by the deploy workflow), then from the profile's
+// `source` URL. Every file is checked against its pinned size and SHA-256 before it is split.
 //
 // Usage: node scripts/package.mjs --out <dir> [--cache <dir>] [--download]
 import { createHash } from "node:crypto";
@@ -52,20 +53,26 @@ async function locate(item) {
   if (!download) throw new Error(`${item.label}: ${name} not found locally (looked in ${candidates.join(", ")}); pass --download`);
   await mkdir(cacheDir, { recursive: true });
   const dest = join(cacheDir, name);
-  // Retry a few times with growing pauses: one network blip shouldn't stop a deploy.
-  for (let attempt = 1; ; attempt++) {
-    console.log(`  downloading ${item.source}${attempt > 1 ? ` (attempt ${attempt})` : ""}`);
-    try {
-      const res = await fetch(item.source, { signal: AbortSignal.timeout(10 * 60_000) });
-      if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
-      await pipeline(Readable.fromWeb(res.body), createWriteStream(`${dest}.part`));
-      await rename(`${dest}.part`, dest);
-      return dest;
-    } catch (e) {
-      if (attempt >= 4) throw new Error(`${item.label}: download failed after ${attempt} attempts (${e.cause?.code ?? e.message})`);
-      await new Promise((r) => setTimeout(r, 5000 * attempt));
+  const mirror = process.env.WASMR_MIRROR?.replace(/\/?$/, "/");
+  const urls = [...(mirror ? [mirror + name] : []), item.source];
+  const errors = [];
+  for (const url of urls) {
+    // Retry a few times with growing pauses: one network blip shouldn't stop a deploy.
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      console.log(`  downloading ${url}${attempt > 1 ? ` (attempt ${attempt})` : ""}`);
+      try {
+        const res = await fetch(url, { signal: AbortSignal.timeout(10 * 60_000) });
+        if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+        await pipeline(Readable.fromWeb(res.body), createWriteStream(`${dest}.part`));
+        await rename(`${dest}.part`, dest);
+        return dest;
+      } catch (e) {
+        errors.push(`${url}: ${e.cause?.code ?? e.message}`);
+        if (attempt < 3) await new Promise((r) => setTimeout(r, 5000 * attempt));
+      }
     }
   }
+  throw new Error(`${item.label}: download failed (${errors.join("; ")})`);
 }
 
 async function packageOne(item) {

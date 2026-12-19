@@ -5,16 +5,24 @@ const DB = "/root/overlay/web-halflife-v56-r3.zip";
 function entries(page: Page, name: string): Promise<number> {
   return page.evaluate(async (name) => {
     if (!(await indexedDB.databases()).some((d) => d.name === name)) return 0;
-    const db = await new Promise<IDBDatabase>((r) => {
+    const db = await new Promise<IDBDatabase | null>((r) => {
       const q = indexedDB.open(name);
+      // Deleted since the check above: don't leave an empty database behind.
+      q.onupgradeneeded = () => q.transaction?.abort();
       q.onsuccess = () => r(q.result);
+      q.onerror = () => r(null);
     });
-    const n = await new Promise<number>((r) => {
-      const q = db.transaction("FILE_DATA").objectStore("FILE_DATA").count();
-      q.onsuccess = () => r(q.result);
-    });
-    db.close();
-    return n;
+    if (!db) return 0;
+    try {
+      // The page's storage check can briefly recreate a wiped database with no store in it.
+      if (!db.objectStoreNames.contains("FILE_DATA")) return 0;
+      return await new Promise<number>((r) => {
+        const q = db.transaction("FILE_DATA").objectStore("FILE_DATA").count();
+        q.onsuccess = () => r(q.result);
+      });
+    } finally {
+      db.close();
+    }
   }, name);
 }
 

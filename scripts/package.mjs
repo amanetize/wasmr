@@ -1,0 +1,102 @@
+#!/usr/bin/env node
+// Split the Windows runtime and every catalog game into pieces of 16 MiB or less, so they
+// fit Cloudflare Pages' 25 MiB per-file limit. The browser downloads the pieces, checks
+// each one, and joins them back into the original file (web/src/packages.ts).
+//
+// Output, per file: <out>/<first 16 hex of its SHA-256>/manifest.json and 00.bin, 01.bin, ...
+// The folder name changes whenever the content does, so pieces can be cached forever.
+//
+// Sources are looked up locally first (--cache, games/reference, runtime/filesystems).
+// With --download, missing ones are fetched from the profile's `source` URL. Every
+// source is checked against its pinned size and SHA-256 before it is split.
+//
+// Usage: node scripts/package.mjs --out <dir> [--cache <dir>] [--download]
+import { createHash } from "node:crypto";
+import { createReadStream, createWriteStream, existsSync } from "node:fs";
+import { mkdir, open, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { basename, join, resolve } from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+
+export const PIECE_SIZE = 16 * 1024 * 1024;
+
+const here = resolve(import.meta.dirname, "..");
+const args = process.argv.slice(2);
+const opt = (name, fallback) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : fallback;
+};
+const out = resolve(opt("--out", join(here, "runtime/packages")));
+const cacheDir = resolve(opt("--cache", join(here, "runtime/downloads")));
+const download = args.includes("--download");
+
+async function catalog() {
+  const items = [JSON.parse(await readFile(join(here, "web/src/runtime.json"), "utf8"))];
+  for (const name of (await readdir(join(here, "profiles"))).filter((n) => n.endsWith(".json")).sort()) {
+    const p = JSON.parse(await readFile(join(here, "profiles", name), "utf8"));
+    items.push({ ...p.package, label: p.title });
+  }
+  return items;
+}
+
+async function sha256File(path) {
+  const h = createHash("sha256");
+  await pipeline(createReadStream(path), h);
+  return h.digest("hex");
+}
+
+async function locate(item) {
+  const name = basename(new URL(item.source).pathname);
+  const candidates = [join(cacheDir, name), join(here, "games/reference", name), join(here, "runtime/filesystems", name)];
+  for (const c of candidates) if (existsSync(c)) return c;
+  if (!download) throw new Error(`${item.label}: ${name} not found locally (looked in ${candidates.join(", ")}); pass --download`);
+  await mkdir(cacheDir, { recursive: true });
+  const dest = join(cacheDir, name);
+  console.log(`  downloading ${item.source}`);
+  const res = await fetch(item.source);
+  if (!res.ok || !res.body) throw new Error(`${item.label}: download failed (${res.status})`);
+  await pipeline(Readable.fromWeb(res.body), createWriteStream(`${dest}.part`));
+  await rename(`${dest}.part`, dest);
+  return dest;
+}
+
+async function packageOne(item) {
+  const dir = join(out, item.sha256.slice(0, 16));
+  const manifestPath = join(dir, "manifest.json");
+  if (existsSync(manifestPath)) {
+    const m = JSON.parse(await readFile(manifestPath, "utf8"));
+    if (m.sha256 === item.sha256 && m.pieceSize === PIECE_SIZE) {
+      console.log(`✓ ${item.label}: already split (${m.pieces.length} pieces)`);
+      return m;
+    }
+  }
+  const src = await locate(item);
+  const { size } = await stat(src);
+  if (size !== item.bytes) throw new Error(`${item.label}: ${src} is ${size} bytes, expected ${item.bytes}`);
+  const digest = await sha256File(src);
+  if (digest !== item.sha256) throw new Error(`${item.label}: ${src} has SHA-256 ${digest}, expected ${item.sha256}`);
+
+  await rm(dir, { recursive: true, force: true });
+  await mkdir(dir, { recursive: true });
+  const fh = await open(src, "r");
+  const pieces = [];
+  try {
+    const buf = Buffer.allocUnsafe(PIECE_SIZE);
+    for (let i = 0, offset = 0; offset < size; i++, offset += PIECE_SIZE) {
+      const { bytesRead } = await fh.read(buf, 0, Math.min(PIECE_SIZE, size - offset), offset);
+      const chunk = buf.subarray(0, bytesRead);
+      const name = `${String(i).padStart(2, "0")}.bin`;
+      await writeFile(join(dir, name), chunk);
+      pieces.push({ name, bytes: bytesRead, sha256: createHash("sha256").update(chunk).digest("hex") });
+    }
+  } finally {
+    await fh.close();
+  }
+  const manifest = { file: item.file, bytes: item.bytes, sha256: item.sha256, pieceSize: PIECE_SIZE, pieces };
+  await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  console.log(`✓ ${item.label}: ${pieces.length} pieces`);
+  return manifest;
+}
+
+for (const item of await catalog()) await packageOne(item);
+console.log(`Pieces in ${out}`);

@@ -1,0 +1,82 @@
+{
+  "id": "maxpayne",
+  "title": "Max Payne",
+  "edition": "Demo",
+  "year": 2001,
+  "genre": "Third-person shooter",
+  "developer": "Remedy Entertainment",
+  "tagline": "A cop with nothing to lose. Bullet Time action in the frozen streets of New York.",
+  "description": "Play the opening chapters of Max Payne, the noir shooter that made slow-motion Bullet Time famous. Fight through snowbound alleys and subway tunnels with dynamic lighting and cinematic graphic-novel cutscenes.",
+  "accent": "#b3262b",
+  "package": {
+    "file": "MaxPayneDemo.zip",
+    "mount": "app",
+    "bytes": 136027034,
+    "sha256": "1b5ac32661c3c061a93ce34874bf54569ac35e6056e9406d9ed891374d4f7461",
+    "source": "https://boxedwine.org/builds/demos/apps/MaxPayneDemo.zip",
+    "version": "1"
+  },
+  "launch": {
+    "program": "MaxPayneDemo.exe",
+    "resolution": "1024x768",
+    "bpp": 32
+  },
+  "controls": [
+    [
+      "W A S D",
+      "Move"
+    ],
+    [
+      "Mouse",
+      "Aim"
+    ],
+    [
+      "Left click",
+      "Shoot"
+    ],
+    [
+      "Space",
+      "Jump"
+    ],
+    [
+      "Esc",
+      "Menu"
+    ]
+  ],
+  "notes": "Menus use the keyboard (arrow keys and Enter) until the mouse is captured.",
+  "requirements": {
+    "cpuScore": 0.6,
+    "memoryGB": 4
+  },
+  "status": "tested",
+  "autoKeys": [
+    {
+      "after": "loaded as wined3d\\.dll",
+      "occurrences": 2,
+      "delayMs": 2500,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "why": "Press Play on the demo's launcher dialog (it ignores -skipstartup)"
+    }
+  ],
+  "ready": {
+    "after": "loaded as wined3d\\.dll",
+    "occurrences": 2,
+    "delayMs": 6000
+  },
+  "boxart": {
+    "src": "boxart/maxpayne.jpg",
+    "width": 660,
+    "height": 800,
+    "credit": "Box art: Gathering of Developers, 2001 (scan via MobyGames)"
+  },
+  "controller": "none",
+  "keyart": {
+    "src": "keyart/maxpayne.jpg",
+    "width": 2560,
+    "height": 826,
+    "position": "62% 30%",
+    "credit": "Key art: Remedy Entertainment / Rockstar Games (Steam library art)"
+  }
+}

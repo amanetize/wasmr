@@ -1,0 +1,109 @@
+// Game catalogue, read from the profiles in /profiles at build time.
+
+export interface GameProfile {
+  id: string;
+  title: string;
+  edition: string;
+  year: number;
+  genre: string;
+  developer: string;
+  tagline: string;
+  description: string;
+  boxart: { src: string; width: number; height: number; credit: string };
+  /** Wide official key art shown behind the selected game. `position` is a CSS object-position. */
+  keyart: { src: string; width: number; height: number; position: string; credit: string };
+  accent: string;
+  /** `source` is where scripts/package.mjs fetches the original file before splitting it. */
+  package: { file: string; mount: "app" | "overlay"; bytes: number; sha256: string; source: string; version: string };
+  launch: {
+    program: string;
+    args?: string;
+    resolution: string;
+    bpp: number;
+    registry?: string;
+  };
+  /** When to lift the loader: after the engine log matches `after` this many times, plus a delay. */
+  ready: { after: string; occurrences?: number; delayMs?: number };
+  /** Keys pressed for the player during startup, e.g. a launcher dialog's default button. */
+  autoKeys?: { after: string; occurrences?: number; delayMs?: number; key: string; code: string; keyCode: number }[];
+  controls: [string, string][];
+  notes: string;
+  requirements: { cpuScore: number; memoryGB: number };
+  status: string;
+  /** Controller support: "none" until the Gamepad mapping (Phase 5) lands for this game. */
+  controller: "none" | "partial" | "full";
+}
+
+import runtime from "./runtime.json";
+
+/** Runtime shared by every game: the Wine filesystem the engine boots from. */
+export const RUNTIME = runtime;
+
+export { CACHE_VERSION } from "./version";
+
+const modules = import.meta.glob<GameProfile>("../../profiles/*.json", {
+  eager: true,
+  import: "default",
+});
+
+export const GAMES: GameProfile[] = Object.values(modules).sort((a, b) => a.title.localeCompare(b.title));
+
+export function findGame(id: string | null): GameProfile | undefined {
+  return GAMES.find((g) => g.id === id);
+}
+
+export function engineUrl(game: GameProfile): string {
+  const q = new URLSearchParams();
+  q.set(game.package.mount, game.package.file);
+  q.set("p", game.launch.program);
+  if (game.launch.args) q.set("args", game.launch.args);
+  q.set("resolution", game.launch.resolution);
+  q.set("bpp", String(game.launch.bpp));
+  if (game.launch.registry) q.set("registry", game.launch.registry);
+  q.set("auto", "false");
+  q.set("wine-override", "nomono");
+  return `/engine/boxedwine.html?${q.toString()}`;
+}
+
+export interface PackageFile {
+  /** Where the engine reads the joined file (served from Cache Storage by the service worker). */
+  url: string;
+  bytes: number;
+  label: string;
+  sha256: string;
+  version: string;
+}
+
+export const RUNTIME_FILE: PackageFile = {
+  url: `/engine/${RUNTIME.file}`,
+  bytes: RUNTIME.bytes,
+  label: RUNTIME.label,
+  sha256: RUNTIME.sha256,
+  version: RUNTIME.version,
+};
+
+export function gameFile(game: GameProfile): PackageFile {
+  return {
+    url: `/engine/${game.package.file}`,
+    bytes: game.package.bytes,
+    label: game.title,
+    sha256: game.package.sha256,
+    version: game.package.version,
+  };
+}
+
+/** The runtime first, then the game: the order they download in. */
+export function packageUrls(game: GameProfile): PackageFile[] {
+  return [RUNTIME_FILE, gameFile(game)];
+}
+
+/** The engine's own databases for this game's writable files (saves, settings, Windows registry). */
+export function saveDatabases(game: GameProfile): string[] {
+  const key = `${game.package.mount}/${encodeURIComponent(game.package.file)}`;
+  return [`/root/${key}`, `/d_drive/${key}`];
+}
+
+/** Folder holding a file's pieces and manifest; named by content, so it never changes meaning. */
+export function piecesUrl(f: { sha256: string }): string {
+  return `/packages/${f.sha256.slice(0, 16)}/`;
+}

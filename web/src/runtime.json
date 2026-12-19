@@ -1,0 +1,8 @@
+{
+  "file": "boxedwine.zip",
+  "bytes": 216597433,
+  "label": "Windows runtime",
+  "sha256": "68295d1f0f4ca5c6f4005027d91025c54afb04979be597ef1d3fccdf2fce462e",
+  "source": "https://boxedwine.org/v2/66/TinyCore15Wine11.0.zip",
+  "version": "fs66"
+}

@@ -1,0 +1,76 @@
+{
+  "id": "halflife",
+  "title": "Half-Life: Uplink",
+  "edition": "Standalone mission",
+  "year": 1999,
+  "genre": "First-person shooter",
+  "developer": "Valve",
+  "tagline": "A standalone Black Mesa mission as Gordon Freeman.",
+  "description": "An original Half-Life mission set inside the Black Mesa Research Facility. Scientists, security guards, aliens and the crowbar, in the shooter that defined a genre.",
+  "accent": "#b35900",
+  "package": {
+    "file": "web-halflife-v56-r3.zip",
+    "mount": "overlay",
+    "bytes": 51827571,
+    "sha256": "0c01f41af9dc72ac4026488465a0d736882922de08eb96efe3c54ec87b28e784",
+    "source": "https://boxedwine.org/builds/demos/apps/web-halflife-v56-r3.zip",
+    "version": "1"
+  },
+  "launch": {
+    "program": "c:/web-halflife.bat",
+    "resolution": "800x600",
+    "bpp": 32,
+    "registry": "gdi"
+  },
+  "controls": [
+    [
+      "W A S D",
+      "Move"
+    ],
+    [
+      "Mouse",
+      "Look"
+    ],
+    [
+      "Left click",
+      "Attack"
+    ],
+    [
+      "Space",
+      "Jump"
+    ],
+    [
+      "E",
+      "Use"
+    ],
+    [
+      "Esc",
+      "Menu"
+    ]
+  ],
+  "notes": "",
+  "requirements": {
+    "cpuScore": 0.5,
+    "memoryGB": 4
+  },
+  "status": "tested",
+  "ready": {
+    "after": "Disabling 3D support",
+    "occurrences": 1,
+    "delayMs": 3000
+  },
+  "boxart": {
+    "src": "boxart/halflife.jpg",
+    "width": 661,
+    "height": 800,
+    "credit": "Box art: Sierra Studios, 1998 (scan via MobyGames). Uplink shipped as a free demo with no box of its own."
+  },
+  "controller": "none",
+  "keyart": {
+    "src": "keyart/halflife.jpg",
+    "width": 2560,
+    "height": 826,
+    "position": "50% 40%",
+    "credit": "Key art: Valve (Steam library art)"
+  }
+}

@@ -1,0 +1,98 @@
+# Test, then deploy to Cloudflare Pages (wasmr.pages.dev) on every push to main.
+# Pull requests run the same checks without deploying.
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN   a token with the "Cloudflare Pages: Edit" permission
+#   CLOUDFLARE_ACCOUNT_ID  shown on the Cloudflare dashboard's account home page
+#
+# Game files are not in git: scripts/package.mjs downloads them from boxedwine.org, checks
+# each against its pinned SHA-256, and splits it into pieces. Downloads are cached between runs.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PAGES_PROJECT: wasmr
+  WRANGLER: wrangler@4.176.0
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        working-directory: web
+        run: npm ci
+
+      - name: Lint, types and unit tests
+        working-directory: web
+        run: npm run check
+
+      - name: Restore downloaded game files
+        uses: actions/cache@v4
+        with:
+          path: runtime/downloads
+          key: boxedwine-sources-${{ hashFiles('web/src/runtime.json', 'profiles/*.json') }}
+          restore-keys: boxedwine-sources-
+
+      - name: Download, verify and split game files
+        run: node scripts/package.mjs --download --cache runtime/downloads --out runtime/packages
+
+      - name: Browser tests (installed Google Chrome)
+        working-directory: web
+        run: npm run e2e
+
+      - name: Keep the test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: web/playwright-report
+          retention-days: 7
+
+      - name: Stage the site
+        run: |
+          scripts/stage-site.sh deploy
+          mv runtime/packages deploy/packages
+          node scripts/check-deploy.mjs deploy
+
+      - name: Create the Pages project on first deploy
+        if: github.event_name != 'pull_request'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if ! npx --yes "$WRANGLER" pages project list | grep -qw "$PAGES_PROJECT"; then
+            npx --yes "$WRANGLER" pages project create "$PAGES_PROJECT" --production-branch=main
+          fi
+
+      - name: Deploy
+        if: github.event_name != 'pull_request'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: >-
+          npx --yes "$WRANGLER" pages deploy deploy
+          --project-name="$PAGES_PROJECT"
+          --branch=main
+          --commit-hash="$GITHUB_SHA"
+          --commit-dirty=false

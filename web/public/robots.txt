@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /engine/
+Disallow: /play.html

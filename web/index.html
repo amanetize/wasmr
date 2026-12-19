@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>wasmr · Classic PC games in your browser</title>
+    <meta name="description" content="Play classic Windows PC games in your browser. Pick a game, press Play; nothing to install." />
+    <meta name="theme-color" content="#08090b" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="wasmr" />
+    <meta property="og:title" content="wasmr · Classic PC games in your browser" />
+    <meta property="og:description" content="Pick a game and press Play. It runs right in your browser." />
+    <meta property="og:image" content="/og-image.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body class="library">
+    <a class="skip-link" href="#tiles">Skip to games</a>
+    <div class="backdrop" id="backdrop" aria-hidden="true">
+      <picture data-game="halflife" class="on">
+        <source type="image/avif" srcset="/img/keyart/halflife-960.avif 960w, /img/keyart/halflife-1600.avif 1600w, /img/keyart/halflife-2560.avif 2560w" sizes="100vw" />
+        <source type="image/webp" srcset="/img/keyart/halflife-960.webp 960w, /img/keyart/halflife-1600.webp 1600w, /img/keyart/halflife-2560.webp 2560w" sizes="100vw" />
+        <img src="/img/keyart/halflife-1600.webp" alt="" width="2560" height="826" fetchpriority="high" style="object-position: 50% 40%" />
+      </picture>
+    </div>
+    <p class="art-credit" id="art-credit"></p>
+
+    <div class="home">
+      <header class="topbar">
+        <a class="wordmark" href="/">wasmr</a>
+        <nav class="tabs" aria-label="Primary">
+          <button type="button" class="tab" data-filter="all" aria-pressed="true">Library</button>
+          <button type="button" class="tab" data-filter="installed" aria-pressed="false">Installed</button>
+          <a class="tab" href="/storage.html">Storage</a>
+        </nav>
+        <button class="device-status" id="device-status" type="button" aria-haspopup="dialog" aria-controls="device-panel">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="device-status-text">Checking this computer…</span>
+        </button>
+      </header>
+
+      <p class="notice" id="browser-hint" role="note" hidden></p>
+
+      <main id="main" class="hero" aria-live="polite"></main>
+
+      <section class="rail" aria-labelledby="rail-title">
+        <div class="rail-head">
+          <h2 id="rail-title">Games</h2>
+          <p class="count" id="rail-count"></p>
+        </div>
+        <ul class="tiles" id="tiles" role="listbox" aria-labelledby="rail-title" tabindex="0"></ul>
+        <p class="hints" aria-hidden="true">
+          <span><kbd>←</kbd><kbd>→</kbd> Choose</span>
+          <span><kbd>Enter</kbd> Play</span>
+          <span><kbd>I</kbd> Details</span>
+        </p>
+      </section>
+    </div>
+
+    <dialog class="device-panel" id="device-panel" aria-labelledby="device-title">
+      <form method="dialog">
+        <header>
+          <h2 id="device-title">This computer</h2>
+          <button class="icon-btn" value="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none"/></svg></button>
+        </header>
+        <p class="muted">Checked against <strong id="device-game"></strong>. Browsers report rounded values, so treat this as a guide.</p>
+        <ul class="checks" id="device-checks" role="list"></ul>
+      </form>
+    </dialog>
+
+    <noscript><p class="noscript">wasmr needs JavaScript to run games.</p></noscript>
+    <script type="module" src="/src/library.ts"></script>
+  </body>
+</html>

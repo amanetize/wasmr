@@ -1,0 +1,499 @@
+import "./styles.css";
+import { engineUrl, findGame, type GameProfile, packageUrls } from "./catalog";
+import { type CheckRow, checkDevice, limitedBrowserHint, rowsFor, verdict } from "./device";
+import { setBackdrop } from "./feature";
+import { el, formatBytes, formatDuration } from "./format";
+import { picture } from "./images";
+import { cachedBytes, ensureFiles, registerServiceWorker } from "./packages";
+import { sessionTracker } from "./stats";
+
+// ---- Engine page access (same origin, so the parent can reach into it) ----
+interface EngineWindow extends Window {
+  KeyboardEvent: typeof KeyboardEvent;
+  Module?: {
+    pauseMainLoop?: () => void;
+    resumeMainLoop?: () => void;
+    boxedwineAudio?: { context?: AudioContext };
+  };
+}
+
+const ICON_SOUND = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none"/></svg>`;
+const ICON_MUTED = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6" fill="none"/></svg>`;
+
+const IDLE_PAUSE_MS = 5 * 60_000;
+const READY_FALLBACK_MS = 180_000;
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const stage = $("stage");
+const playbar = $("playbar");
+const frameWrap = $("frame-wrap");
+const loader = $("loader");
+const stepsEl = $("steps");
+const barFill = $("bar-fill");
+const detail = $("loader-detail");
+const veil = $("capture-veil");
+const message = $("message");
+const toast = $("toast");
+const muteBtn = $<HTMLButtonElement>("btn-mute");
+
+type StepState = "todo" | "active" | "done" | "error";
+const STEPS = ["Check this computer", "Download Windows runtime", "Download the game", "Start Windows", "Start the game"] as const;
+const STATE_TEXT: Record<StepState, string> = { todo: "", active: "In progress", done: "Done", error: "Failed" };
+const stepState: StepState[] = STEPS.map(() => "todo");
+
+let game: GameProfile;
+// Play time counts only while the game runs: not loading, paused, or in a hidden tab.
+let tracker: ReturnType<typeof sessionTracker> | null = null;
+let frame: HTMLIFrameElement | null = null;
+let running = false;
+let paused = false;
+let muted = false;
+let lastInput = Date.now();
+let idleTimer = 0;
+let pollTimer = 0;
+let toastTimer = 0;
+
+// ---------------------------------------------------------------- UI helpers
+function renderSteps(): void {
+  stepsEl.replaceChildren(
+    ...STEPS.map((label, i) =>
+      el(
+        "li",
+        { class: `step ${stepState[i]}`, ...(stepState[i] === "active" ? { "aria-current": "step" } : {}) },
+        el("span", {}, label),
+        el("span", { class: "state" }, STATE_TEXT[stepState[i]]),
+      ),
+    ),
+  );
+}
+
+function setStep(i: number, s: StepState): void {
+  stepState[i] = s;
+  for (let j = 0; j < i; j++) if (stepState[j] !== "error") stepState[j] = "done";
+  renderSteps();
+}
+
+function setBar(fraction: number | null): void {
+  barFill.parentElement!.classList.toggle("indeterminate", fraction == null);
+  barFill.style.width = fraction == null ? "" : `${Math.round(fraction * 1000) / 10}%`;
+}
+
+function showMessage(title: string, text: string, actions: { label: string; primary?: boolean; onClick: () => void }[]): void {
+  $("message-title").textContent = title;
+  $("message-text").textContent = text;
+  $("message-actions").replaceChildren(
+    ...actions.map((a) => {
+      const b = el("button", { type: "button", class: a.primary ? "btn-play" : "btn-secondary" }, a.label);
+      b.addEventListener("click", a.onClick);
+      return b;
+    }),
+  );
+  message.hidden = false;
+  (message.querySelector(".btn-play") as HTMLElement | null)?.focus();
+}
+
+function hideMessage(): void {
+  message.hidden = true;
+}
+
+function showToast(text: string, ms = 4000): void {
+  toast.textContent = text;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => (toast.hidden = true), ms);
+}
+
+function fail(stepIndex: number, title: string, text: string): void {
+  setStep(stepIndex, "error");
+  showMessage(title, text, [
+    { label: "Try again", primary: true, onClick: () => location.reload() },
+    { label: "Back to library", onClick: () => (location.href = "/") },
+  ]);
+}
+
+function renderChecks(rows: CheckRow[]): void {
+  $("loader-checks").replaceChildren(
+    ...rows.map((r) =>
+      el(
+        "li",
+        { class: `check ${r.mark}` },
+        el(
+          "span",
+          { class: "mark", "aria-label": r.mark },
+          r.mark === "pass" ? "✓" : r.mark === "warn" ? "!" : r.mark === "fail" ? "✕" : "·",
+        ),
+        el("span", { class: "check-label" }, r.label),
+        el("span", { class: "check-value" }, r.value),
+        r.hint ? el("span", { class: "check-hint" }, r.hint) : "",
+      ),
+    ),
+  );
+}
+
+// --------------------------------------------------------------- engine glue
+function engine(): EngineWindow | null {
+  return (frame?.contentWindow as EngineWindow | null) ?? null;
+}
+
+function engineDoc(): Document | null {
+  try {
+    return frame?.contentDocument ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Hide every piece of the developer shell; leave only the game canvas, scaled to fit. */
+const ENGINE_CSS = `
+  #loading, #controls, #console, #app > hr, .modalDialog { display: none !important; }
+  html, body { background: #000 !important; }
+  #dropzone { padding: 0 !important; }
+  div.emscripten_border { border: 0 !important; }
+  canvas.emscripten:focus { outline: none !important; }
+`;
+
+function prepareEngineDocument(doc: Document): void {
+  if (doc.getElementById("wasmr-style")) return;
+  const style = doc.createElement("style");
+  style.id = "wasmr-style";
+  style.textContent = ENGINE_CSS;
+  (doc.head ?? doc.documentElement).appendChild(style);
+  for (const type of ["keydown", "mousedown", "mousemove", "wheel", "touchstart"]) {
+    doc.addEventListener(type, noteInput, { passive: true, capture: true });
+  }
+  doc.addEventListener("pointerlockchange", () => {
+    const locked = !!doc.pointerLockElement;
+    playbar.classList.toggle("autohide", locked);
+    if (locked) veil.hidden = true;
+    else if (running && !paused && lockWorks)
+      showVeil("Click to keep playing", "The game needs the mouse. Press Esc any time to get it back.");
+  });
+  doc.addEventListener("pointerlockerror", () => {
+    // Some embedded browsers refuse mouse capture; don't keep a layer over the game that can never clear.
+    lockWorks = false;
+    veil.hidden = true;
+  });
+}
+
+function startEngine(): void {
+  running = false;
+  paused = false;
+  frame?.remove();
+  frame = el("iframe", {
+    class: "engine",
+    title: `${game.title} game screen`,
+    allow: "fullscreen; gamepad; autoplay; cross-origin-isolated",
+    src: engineUrl(game),
+  });
+  frameWrap.replaceChildren(frame);
+  setStep(3, "active");
+  setBar(null);
+  detail.textContent = "Starting Windows inside the browser.";
+  loader.hidden = false;
+
+  const t0 = performance.now();
+  const autoDone = new Set<number>();
+  let clickedStart = false;
+  let launched = false;
+  let readyAt = 0;
+  clearInterval(pollTimer);
+  pollTimer = window.setInterval(() => {
+    const doc = engineDoc();
+    if (!doc || doc.readyState === "loading" || !doc.getElementById("output")) return;
+    prepareEngineDocument(doc);
+
+    // 1. When the shell has its files ready, tick its mouse-capture option and press its Start.
+    const sb = doc.getElementById("startbtn") as HTMLButtonElement | null;
+    if (!clickedStart && sb && sb.style.display !== "none" && !sb.disabled) {
+      const lock = doc.getElementById("pointerLock") as HTMLInputElement | null;
+      if (lock) lock.checked = true;
+      sb.click();
+      clickedStart = true;
+    }
+
+    const log = (doc.getElementById("output") as HTMLTextAreaElement).value;
+    if (/Unable to prepare|RuntimeError|Aborted\(|failed to compile/i.test(log)) {
+      clearInterval(pollTimer);
+      fail(4, "The game could not start", "Something went wrong while starting the game. Trying again usually helps.");
+      return;
+    }
+    if (!launched && log.includes("Launching")) {
+      launched = true;
+      setStep(4, "active");
+      detail.textContent = `Starting ${game.title}. The game may show its own loading screen first.`;
+    }
+    if (launched) {
+      (game.autoKeys ?? []).forEach((k, i) => {
+        if (autoDone.has(i)) return;
+        const hits = log.match(new RegExp(k.after, "g"))?.length ?? 0;
+        if (hits < (k.occurrences ?? 1)) return;
+        autoDone.add(i);
+        window.setTimeout(() => sendKey(k.key, k.code, k.keyCode), k.delayMs ?? 0);
+      });
+    }
+    if (launched && !readyAt && (log.match(new RegExp(game.ready.after, "g"))?.length ?? 0) >= (game.ready.occurrences ?? 1)) {
+      readyAt = performance.now() + (game.ready.delayMs ?? 1500);
+    }
+    traceLog(log, t0);
+    if ((readyAt && performance.now() >= readyAt) || performance.now() - t0 > READY_FALLBACK_MS) {
+      clearInterval(pollTimer);
+      reveal();
+    }
+  }, 250);
+}
+
+/**
+ * Lift the loader and show "Click to play" over the running game. The veil lets
+ * clicks through, so the player's first click lands inside the game frame: the
+ * engine only starts sound, and the browser only allows mouse capture, after a
+ * click there.
+ */
+function reveal(): void {
+  setStep(4, "done");
+  running = true;
+  tracker?.start();
+  loader.classList.add("fade-out");
+  window.setTimeout(() => {
+    loader.hidden = true;
+    loader.classList.remove("fade-out");
+  }, 400);
+  showVeil("Click to play", "The game takes the mouse while you play. Press Esc to get it back.");
+  focusGame();
+  noteInput();
+  // Window-level capture runs inside the player's click, before the engine's own handlers.
+  // Asking for mouse capture right here keeps the game cursor and the real cursor together:
+  // these games read relative mouse movement, so without capture the two drift apart.
+  engine()?.addEventListener(
+    "mousedown",
+    () => {
+      if (!running || paused) return;
+      const canvas = engineDoc()?.getElementById("canvas") as HTMLCanvasElement | null;
+      if (canvas && !engineDoc()?.pointerLockElement && lockWorks) {
+        const r = canvas.requestPointerLock() as unknown as Promise<void> | undefined;
+        r?.catch?.(() => {
+          lockWorks = false;
+          veil.hidden = true;
+        });
+      }
+      if (!lockWorks) veil.hidden = true;
+    },
+    true,
+  );
+}
+
+let lockWorks = true;
+function showVeil(title: string, sub: string): void {
+  $("capture-title").textContent = title;
+  $("capture-sub").textContent = sub;
+  veil.hidden = false;
+}
+
+let traced = 0;
+/** Add ?debug to the play URL to log the engine's startup timeline (used to tune ready rules). */
+const DEBUG = new URLSearchParams(location.search).has("debug");
+/** Startup timeline in the console, used to tune each game's ready rule. */
+function traceLog(log: string, t0: number): void {
+  const lines = log.split("\n");
+  for (; traced < lines.length - 1; traced++) {
+    const line = lines[traced];
+    if (DEBUG && line && !line.startsWith("[MIPS]")) console.debug(`[wasmr +${((performance.now() - t0) / 1000).toFixed(1)}s]`, line);
+  }
+}
+
+function focusGame(): void {
+  frame?.focus();
+  engine()?.focus();
+  (engineDoc()?.getElementById("canvas") as HTMLCanvasElement | null)?.focus();
+}
+
+/** Press and release a key inside the game, holding it for two frames so polled input sees it. */
+function sendKey(key: string, code: string, keyCode: number): void {
+  const w = engine();
+  const canvas = engineDoc()?.getElementById("canvas");
+  if (!w || !canvas) return;
+  const init = { key, code, keyCode, which: keyCode, bubbles: true, cancelable: true } as KeyboardEventInit;
+  canvas.dispatchEvent(new w.KeyboardEvent("keydown", init));
+  window.setTimeout(() => canvas.dispatchEvent(new w.KeyboardEvent("keyup", init)), 50);
+}
+
+function audioContext(): AudioContext | undefined {
+  return engine()?.Module?.boxedwineAudio?.context;
+}
+
+// ----------------------------------------------------- pause, idle, resources
+function pause(reason: "hidden" | "idle"): void {
+  if (!running || paused) return;
+  paused = true;
+  tracker?.stop();
+  veil.hidden = true;
+  engine()?.Module?.pauseMainLoop?.();
+  void audioContext()?.suspend();
+  engineDoc()?.exitPointerLock?.();
+  const idle = reason === "idle";
+  showMessage(
+    idle ? "Still playing?" : "Paused",
+    idle ? "The game is paused to save battery and keep your computer cool." : "The game paused while you were away.",
+    [
+      { label: "Resume", primary: true, onClick: resume },
+      { label: "Back to library", onClick: () => (location.href = "/") },
+    ],
+  );
+}
+
+function resume(): void {
+  if (!paused) return;
+  paused = false;
+  tracker?.start();
+  hideMessage();
+  engine()?.Module?.resumeMainLoop?.();
+  if (!muted) void audioContext()?.resume();
+  if (lockWorks && !engineDoc()?.pointerLockElement)
+    showVeil("Click to keep playing", "The game needs the mouse. Press Esc any time to get it back.");
+  focusGame();
+  noteInput();
+}
+
+function noteInput(): void {
+  lastInput = Date.now();
+}
+
+// User choice (2026-12-19): idle only pauses; the game is never unloaded automatically.
+function idleCheck(): void {
+  if (running && !paused && Date.now() - lastInput > IDLE_PAUSE_MS) pause("idle");
+}
+
+// User choice (2026-12-19): pause 30 s after the tab is hidden, so quick tab switches don't interrupt play.
+const HIDDEN_PAUSE_MS = 30_000;
+let hiddenTimer = 0;
+document.addEventListener("visibilitychange", () => {
+  clearTimeout(hiddenTimer);
+  if (document.visibilityState === "hidden") tracker?.stop();
+  else if (running && !paused) tracker?.start();
+  if (document.visibilityState === "hidden") hiddenTimer = window.setTimeout(() => pause("hidden"), HIDDEN_PAUSE_MS);
+});
+
+// ------------------------------------------------------------------ controls
+$("btn-fullscreen").addEventListener("click", async () => {
+  if (document.fullscreenElement) await document.exitFullscreen();
+  else await stage.requestFullscreen({ navigationUI: "hide" }).catch(() => showToast("Fullscreen is not available here."));
+  focusGame();
+});
+document.addEventListener("fullscreenchange", () => {
+  const on = !!document.fullscreenElement;
+  stage.classList.toggle("is-fullscreen", on);
+  $("fullscreen-label").textContent = on ? "Exit fullscreen" : "Fullscreen";
+});
+
+$("btn-restart").addEventListener("click", () => {
+  hideMessage();
+  traced = 0;
+  startEngine();
+});
+
+muteBtn.addEventListener("click", () => {
+  muted = !muted;
+  muteBtn.setAttribute("aria-pressed", String(muted));
+  muteBtn.innerHTML = muted ? ICON_MUTED : ICON_SOUND;
+  muteBtn.title = muted ? "Unmute" : "Mute";
+  const ctx = audioContext();
+  if (ctx) void (muted ? ctx.suspend() : ctx.resume());
+  focusGame();
+});
+
+for (const type of ["keydown", "mousedown", "mousemove"]) document.addEventListener(type, noteInput, { passive: true });
+
+// --------------------------------------------------------------------- main
+async function main(): Promise<void> {
+  renderSteps();
+  const found = findGame(new URLSearchParams(location.search).get("game"));
+  if (!found) {
+    $("play-title").textContent = "Game not found";
+    showMessage("Game not found", "That game is not in the library.", [
+      { label: "Back to library", primary: true, onClick: () => (location.href = "/") },
+    ]);
+    loader.hidden = true;
+    return;
+  }
+  game = found;
+  tracker = sessionTracker(game.id);
+  document.title = `${game.title} · wasmr`;
+  $("play-title").textContent = game.title;
+  $("loader-title").textContent = game.title;
+  stage.style.setProperty("--accent", game.accent);
+  setBackdrop($("loader-backdrop"), game);
+  const boxPic = picture("boxart", game.boxart.src, {
+    sizes: "(max-width: 900px) 150px, 340px",
+    width: game.boxart.width,
+    height: game.boxart.height,
+    alt: `${game.title} box art`,
+    className: "box loader-box",
+  });
+  boxPic.querySelector("img")!.style.setProperty("--ratio", `${game.boxart.width} / ${game.boxart.height}`);
+  $("loader-box").replaceWith(boxPic);
+  $("loader-keys").replaceChildren(...game.controls.map(([k, a]) => el("li", {}, el("kbd", {}, k), a)));
+
+  // 1. Device
+  setStep(0, "active");
+  detail.textContent = "Checking this computer…";
+  const files = packageUrls(game);
+  const canStore = await registerServiceWorker();
+  const have = await cachedBytes(files);
+  const total = files.reduce((n, f) => n + f.bytes, 0);
+  const info = await checkDevice();
+  const rows = rowsFor(info, game, total - have);
+  renderChecks(rows);
+  const v = verdict(rows);
+  if (v === "unsupported") {
+    const why = rows.find((r) => r.mark === "fail");
+    fail(0, "This computer can't run the game", why?.hint ?? "Your browser is missing something the game needs.");
+    return;
+  }
+  if (!canStore) {
+    // Games are hosted in pieces that only stored downloads can join back together.
+    fail(
+      0,
+      "This browser can't run games",
+      "It blocks the storage games need. Open this page in Chrome, Brave or Edge, outside a private window, to play.",
+    );
+    return;
+  }
+  const hint = await limitedBrowserHint(canStore);
+  if (hint) {
+    const box = $("browser-hint");
+    box.textContent = hint;
+    box.hidden = false;
+  }
+  if (v === "slow") showToast("This computer may run the game slowly.", 5000);
+
+  // 2–3. Downloads
+  setStep(1, "active");
+  const runtimeBytes = files[0].bytes;
+  try {
+    await ensureFiles(files, (p) => {
+      const overall = (have + p.loaded) / total;
+      const inGame = p.label === game.title;
+      setStep(inGame ? 2 : 1, "active");
+      setBar(overall);
+      const left = (p.total - p.loaded) / Math.max(p.bytesPerSecond, 1);
+      detail.textContent = `${formatBytes(have + p.loaded)} of ${formatBytes(total)} · ${formatBytes(p.bytesPerSecond)}/s · about ${formatDuration(left)} left`;
+    });
+  } catch (e) {
+    console.warn("[wasmr] download failed:", e);
+    fail(
+      stepState[2] === "active" ? 2 : 1,
+      "Download interrupted",
+      "Check your internet connection and try again. Parts that finished are kept.",
+    );
+    return;
+  }
+  void runtimeBytes;
+  setStep(2, "done");
+  setBar(1);
+  detail.textContent = have === total ? "Installed on this computer." : "Download complete. Kept on this computer for next time.";
+
+  startEngine();
+  idleTimer = window.setInterval(idleCheck, 5000);
+  void idleTimer;
+}
+
+void main();

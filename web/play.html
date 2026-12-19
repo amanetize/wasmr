@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Play · wasmr</title>
+    <meta name="description" content="Play a classic Windows PC game in your browser." />
+    <meta name="theme-color" content="#08090b" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+  </head>
+  <body class="play">
+    <div class="stage" id="stage">
+      <header class="playbar" id="playbar">
+        <a class="back" href="/">← Library</a>
+        <h1 class="play-title" id="play-title">Loading</h1>
+        <div class="play-actions">
+          <button type="button" class="icon-btn" id="btn-mute" aria-pressed="false" aria-label="Mute" title="Mute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none"/></svg></button>
+          <button type="button" class="icon-btn" id="btn-restart" aria-label="Restart game" title="Restart game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none"/><path d="M20 4v5h-5" fill="none"/></svg></button>
+          <button type="button" class="btn-fullscreen" id="btn-fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="label" id="fullscreen-label">Fullscreen</span></button>
+        </div>
+      </header>
+
+      <div class="frame-wrap" id="frame-wrap"></div>
+
+      <div class="overlay loader" id="loader" role="status" aria-live="polite">
+        <div class="backdrop" id="loader-backdrop" aria-hidden="true"></div>
+        <div class="loader-inner">
+          <img class="box loader-box" id="loader-box" alt="" hidden />
+          <div>
+            <h2 id="loader-title"></h2>
+            <ol class="steps" id="steps"></ol>
+            <div class="bar" aria-hidden="true"><div class="bar-fill" id="bar-fill"></div></div>
+            <p class="loader-detail" id="loader-detail"></p>
+            <ul class="keys" id="loader-keys" aria-label="Controls"></ul>
+            <p class="notice in-loader" id="browser-hint" role="note" hidden></p>
+            <details class="loader-device">
+              <summary>This computer</summary>
+              <ul class="checks" id="loader-checks" role="list"></ul>
+            </details>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clicks pass through to the game: a click inside the game frame is what lets sound start and the mouse be captured. -->
+      <div class="capture-veil" id="capture-veil" hidden>
+        <div>
+          <p class="title" id="capture-title">Click to play</p>
+          <p class="sub" id="capture-sub">The game takes the mouse while you play. Press Esc to get it back.</p>
+        </div>
+      </div>
+
+      <div class="overlay message" id="message" hidden>
+        <div class="message-card" role="dialog" aria-labelledby="message-title">
+          <h2 id="message-title"></h2>
+          <p id="message-text"></p>
+          <div class="message-actions" id="message-actions"></div>
+        </div>
+      </div>
+
+      <div class="toast" id="toast" role="status" hidden></div>
+    </div>
+    <noscript><p class="noscript">wasmr needs JavaScript to run games.</p></noscript>
+    <script type="module" src="/src/play.ts"></script>
+  </body>
+</html>

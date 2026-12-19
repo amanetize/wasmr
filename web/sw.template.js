@@ -10,7 +10,9 @@ self.addEventListener("message", (event) => {
   if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
-const OFFLINE_PAGE = "/offline.html";
+// Extensionless, like every page URL: Cloudflare Pages redirects "/x.html" to "/x", and a
+// redirected response cannot be used to answer a navigation.
+const OFFLINE_PAGE = "/offline";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_VERSION).then((cache) => cache.add(OFFLINE_PAGE)));

@@ -62,7 +62,7 @@ export function engineUrl(game: GameProfile): string {
   if (game.launch.registry) q.set("registry", game.launch.registry);
   q.set("auto", "false");
   q.set("wine-override", "nomono");
-  return `/engine/boxedwine.html?${q.toString()}`;
+  return `/engine/boxedwine?${q.toString()}`;
 }
 
 export interface PackageFile {

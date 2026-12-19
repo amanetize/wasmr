@@ -6,8 +6,8 @@ import { el, formatBytes } from "./format";
 import { picture } from "./images";
 import { formatLastPlayed, formatPlayTime, statsFor } from "./stats";
 
-export const playUrl = (g: GameProfile) => `/play.html?game=${encodeURIComponent(g.id)}`;
-export const gameUrl = (g: GameProfile) => `/game.html?game=${encodeURIComponent(g.id)}`;
+export const playUrl = (g: GameProfile) => `/play?game=${encodeURIComponent(g.id)}`;
+export const gameUrl = (g: GameProfile) => `/game?game=${encodeURIComponent(g.id)}`;
 export const ratio = (g: GameProfile) => `${g.boxart.width} / ${g.boxart.height}`;
 
 /**

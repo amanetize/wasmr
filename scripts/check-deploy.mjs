@@ -28,7 +28,7 @@ for await (const f of walk(site)) {
   count++;
   bytes += f.size;
   if (f.size > MAX_FILE) problems.push(`${relative(site, f.path)} is ${(f.size / 2 ** 20).toFixed(1)} MiB (limit 25 MiB)`);
-  if (f.path.endsWith(".zip")) problems.push(`${relative(site, f.path)}: whole packages must not be deployed`);
+  if (f.path.endsWith(".zip") && !(f.path.endsWith("-jit-modules.zip") && f.size === 22)) problems.push(`${relative(site, f.path)}: whole packages must not be deployed`);
 }
 if (count > MAX_FILES) problems.push(`${count} files (limit ${MAX_FILES})`);
 

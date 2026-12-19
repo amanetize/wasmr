@@ -85,7 +85,16 @@ const server = createServer(async (req, res) => {
     res.writeHead(403, base).end("Forbidden");
     return;
   }
+  // Mirror Cloudflare Pages' pretty URLs: "/x.html" redirects to "/x" (query kept),
+  // and "/x" serves x.html.
+  if (p.pathname.endsWith(".html") && p.pathname !== "/404.html") {
+    const query = (req.url || "").slice((req.url || "").indexOf("?") >>> 0);
+    const target = p.pathname.replace(/(^|\/)index\.html$/, "$1").replace(/\.html$/, "");
+    res.writeHead(308, { ...base, Location: target + (query.startsWith("?") ? query : "") }).end();
+    return;
+  }
   let file = p.abs;
+  if (!extname(file) && !(await stat(file).catch(() => null))?.isDirectory()) file += ".html";
   try {
     let info = await stat(file);
     if (info.isDirectory()) {

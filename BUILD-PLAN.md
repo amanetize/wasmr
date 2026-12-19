@@ -246,8 +246,8 @@ Status: ✅ done (2026-12-19), 🟡 partly done, ⬜ to do. Where more than one 
 
 **Security and headers**
 - ✅ COOP `same-origin`, COEP `require-corp`, CORP `same-origin`, `X-Content-Type-Options: nosniff` and `Referrer-Policy` (local `scripts/static-server.mjs` mirrors production)
-- ⬜ Content Security Policy (it must allow `wasm-unsafe-eval`, blob workers for audio, and same-origin frames); `Permissions-Policy`
-- ⬜ Cloudflare `_headers` and `_redirects` files that match the local server (Phase 6)
+- ✅ Content Security Policy (strict site policy; engine policy with `wasm-unsafe-eval` and hashed handlers) and `Permissions-Policy`
+- ✅ `_headers` is the single source; the local server reads it and mirrors Pages' clean URLs and defaults
 - ✅ No third-party scripts, trackers or cookies
 
 **Privacy and legal**
@@ -258,7 +258,7 @@ Status: ✅ done (2026-12-19), 🟡 partly done, ⬜ to do. Where more than one 
 - ✅ TypeScript in strict mode; the build fails on type errors
 - ✅ Biome lint and format; Vitest units (17); Playwright smoke tests (8) in installed Chrome
 - ⬜ Error reporting: an optional, privacy-safe client error log (choice to be made)
-- ⬜ Deploy checklist: build, header check, file-size check, cold and warm load test, rollback plan
+- ✅ Deploy pipeline: checks, malware scan, browser tests (cold, interrupted, warm), limit check, last 3 deployments kept for rollback
 
 ## Later, not in scope now
 

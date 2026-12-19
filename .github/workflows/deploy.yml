@@ -68,13 +68,15 @@ jobs:
 
       # The game files come from a third party (boxedwine.org). Scan them, including inside
       # the archives, before they are published. A detection, or a file too large to scan
-      # fully, fails the run. The image carries current signatures.
+      # fully, fails the run. The image carries current signatures. The Windows runtime archive
+      # alone takes over 2 minutes (ClamAV's default per-file limit), so allow 15.
       - name: Malware scan (ClamAV)
         run: >-
           docker run --rm -v "$PWD/runtime/downloads:/scan:ro"
           clamav/clamav:stable@sha256:46eb6eaa5c37f92e472b9347090a5bb09f6d2ed57a0fce36af0843ddea98eddd
           clamscan --recursive --infected --scan-archive=yes --alert-exceeds-max=yes
           --max-filesize=1000M --max-scansize=4000M --max-files=200000 --max-recursion=20
+          --max-scantime=900000
           /scan
 
       - name: Browser tests (installed Google Chrome)

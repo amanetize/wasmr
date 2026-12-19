@@ -206,10 +206,10 @@ Status: ✅ done (2026-12-19), 🟡 partly done, ⬜ to do. Where more than one 
 - ✅ Favicon as SVG plus a 32 px PNG, a 180 px `apple-touch-icon`, `theme-color`, `color-scheme`
 - ✅ Web app manifest: name, short_name, start_url, scope, display, colours, 192 and 512 px icons, a maskable icon
 - ✅ Social link previews: Open Graph title, description and image; a Twitter large-image card
-- 🟡 OG image: currently a gameplay crop; a designed 1200×630 image is still to do
-- ⬜ Canonical URL and absolute OG image URL, once the domain is known (Phase 6)
+- ✅ Link preview: designed 1200×630 card (`scripts/make-og-image.mjs`), absolute URLs, `og:image` size and alt
+- ✅ Canonical URLs on every page; per-game canonical and title set by the game page
 - ✅ `robots.txt` (the engine and play pages are not indexed); `noindex` on the play and 404 pages
-- ⬜ `sitemap.xml` once the URL is final
+- ✅ `sitemap.xml` generated at build from the profiles; listed in `robots.txt`
 
 **Pages and states**
 - ✅ Library page (hero, game grid, device panel), play page, and a custom 404 page
@@ -217,7 +217,7 @@ Status: ✅ done (2026-12-19), 🟡 partly done, ⬜ to do. Where more than one 
 - ✅ `noscript` message
 - ✅ Offline storage unavailable (private window, embedded browser): the game still plays, with a notice that it won't be kept
 - ✅ "Update available · Reload" prompt and offline page
-- ⬜ A licences and credits page (Phase 6)
+- ✅ About page (`/about`): privacy, licences (wasmr, Boxedwine, Wine, Tiny Core, font) and per-game credits
 
 **Accessibility (WCAG 2.1 AA)**
 - ✅ Skip link, landmarks (header, nav, main, footer), one `h1` per page, buttons for actions and links for navigation
@@ -229,20 +229,20 @@ Status: ✅ done (2026-12-19), 🟡 partly done, ⬜ to do. Where more than one 
 **Responsive and input**
 - ✅ Fluid layout (hero stacks under 860 px; the grid uses auto-fill)
 - ✅ Fullscreen; the play bar auto-hides while the mouse is captured
-- ⬜ Controller support (Gamepad API mapped to keys; synthetic keys were proven to reach the game)
+- ✅ Controller support: per-game default mappings in the profiles, remapping on the game page (saved in the browser), right stick drives the engine's relative mouse; tested with a simulated pad (not yet with a physical one)
 
 **Performance**
 - ✅ Vite build with hashed asset names, cached for a year as immutable; HTML and `sw.js` with `no-cache`
 - ✅ Lazy-loaded card images with width and height set (no layout shift)
 - ✅ Image optimisation: AVIF with WebP fallback at responsive widths (`scripts/build-images.sh`, `src/images.ts`)
 - ✅ Performance budget: JS about 18 KB gzip in total; LCP 1.7–1.8 s and TBT 0 ms on Lighthouse mobile
-- ⬜ Compression: Brotli/gzip for HTML, JS, CSS and `.wasm` (Cloudflare does this automatically; verify)
+- ✅ Compression verified live: Brotli on HTML, JS, JSON and `.wasm` (engine 4.46 MB to 1.16 MB)
 
 **Packaging, caching and versioning**
 - ✅ Service worker serving engine files and packages from Cache Storage, versioned by `CACHE_VERSION` (engine commit plus filesystem revision); old caches are deleted on activation
 - ✅ Packages downloaded with progress into the cache; `navigator.storage.persist()` requested
 - ✅ Packages split into 16 MiB pieces with a SHA-256 manifest (Phase 3); a partial download resumes
-- ⬜ Range requests, or another approach for packages larger than memory comfortably allows
+- ✅ Not needed: packages download as 16 MiB pieces and are joined on disk-backed Blobs
 
 **Security and headers**
 - ✅ COOP `same-origin`, COEP `require-corp`, CORP `same-origin`, `X-Content-Type-Options: nosniff` and `Referrer-Policy` (local `scripts/static-server.mjs` mirrors production)
@@ -252,12 +252,12 @@ Status: ✅ done (2026-12-19), 🟡 partly done, ⬜ to do. Where more than one 
 
 **Privacy and legal**
 - ✅ Nothing leaves the browser: device checks and saves stay local
-- ⬜ A short privacy note; licence and credit notices for Boxedwine (GPL), Wine (LGPL) and each game (Phase 6)
+- ✅ Privacy note and licence notices on the About page
 
 **Quality and operations**
 - ✅ TypeScript in strict mode; the build fails on type errors
 - ✅ Biome lint and format; Vitest units (17); Playwright smoke tests (8) in installed Chrome
-- ⬜ Error reporting: an optional, privacy-safe client error log (choice to be made)
+- 🟡 Error reports via Sentry (owner's choice): built and tested off; turns on when the `SENTRY_DSN` repository variable is set
 - ✅ Deploy pipeline: checks, malware scan, browser tests (cold, interrupted, warm), limit check, last 3 deployments kept for rollback
 
 ## Later, not in scope now
@@ -274,6 +274,7 @@ R2 and a custom domain; Firefox, Safari and mobile; 64-bit games; multiplayer; u
 - Glitch lines at startup (Phase 1, not yet reproduced or captured). Watch for them in Phase 2 and record which renderer and transition they appear in.
 - Controller input made from synthetic browser events is unverified until tested.
 
+- **Remaining items (2026-12-19):** save export/import per game and as a full backup (Phase 4); controller defaults plus remapping; About page; link-preview card, canonical URLs and sitemap; Sentry error reports (off until a DSN is set); ZAP findings triaged in `.github/zap-rules.tsv`; HSTS.
 - **Security audit 001 (2026-12-19):** `records/security-audit-001.md`. Separate-verifier audit. 8 findings confirmed (1 medium, 4 low, 3 informational), 7 rejected, 3 new informational notes. All fixed. Added Semgrep and TruffleHog on every PR and push, a weekly OWASP ZAP baseline of the live site, and a ClamAV scan of game files on every deploy.
 - **Backend loop (2026-12-19):** audit `anti-slop/audit-004-backend-2026-12-19.md`. Done: `_headers` as the single header source (the local server reads it), enforced CSP (strict site policy; engine policy with `'wasm-unsafe-eval'` and hashed inline handlers), and a security smoke test. Decided: pieces of 16 MiB, put back together through the service worker; deploy with GitHub Actions + Wrangler, game files fetched from boxedwine.org and checked by SHA-256; address `wasmr.pages.dev`. Built: packaging, staging, limit check and `.github/workflows/deploy.yml` (not yet run on GitHub).
 

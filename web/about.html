@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>About · wasmr</title>
+    <meta name="description" content="What wasmr is, what it keeps in your browser, and the licences and credits for its engine, runtime, games and art." />
+    <link rel="canonical" href="https://wasmr.pages.dev/about" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="wasmr" />
+    <meta property="og:url" content="https://wasmr.pages.dev/about" />
+    <meta property="og:title" content="About · wasmr" />
+    <meta property="og:description" content="What wasmr is, what it keeps in your browser, and the licences and credits." />
+    <meta property="og:image" content="https://wasmr.pages.dev/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="wasmr: classic PC games in your browser, with Half-Life, Max Payne and Need for Speed box art" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#08090b" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+  </head>
+  <body class="library about-page">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="topbar">
+      <a class="wordmark" href="/">wasmr</a>
+      <nav class="tabs" aria-label="Primary">
+        <a class="tab" href="/">Library</a>
+        <a class="tab" href="/storage">Storage</a>
+        <a class="tab" href="/about" aria-current="page">About</a>
+      </nav>
+    </header>
+
+    <main id="main" class="page prose">
+      <h1 class="page-title">About</h1>
+      <p class="page-lede">wasmr plays classic Windows PC games in your browser. Open a game, press Play, and it downloads once, installs into this browser and starts. Nothing to set up on your computer.</p>
+
+      <section aria-labelledby="privacy">
+        <h2 id="privacy">Privacy</h2>
+        <p>There are no accounts, cookies, ads or analytics.</p>
+        <p>Everything wasmr keeps stays in this browser: installed games, your saves, play history, controller settings and the result of the speed check. You can see and remove it on the <a href="/storage">Storage</a> page, or by clearing this site's data in your browser.</p>
+        <h3>Error reports</h3>
+        <p id="error-reports">Error reports are off. Nothing about your visit is sent anywhere.</p>
+        <h3>Hosting</h3>
+        <p>The site is served by Cloudflare Pages, which handles each request like any web host. See <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener">Cloudflare's privacy policy</a>.</p>
+      </section>
+
+      <section aria-labelledby="games">
+        <h2 id="games">Games and art</h2>
+        <p>The games, their names, and their box and key art belong to their rights holders, and are not covered by wasmr's licence. The game files are the freely distributed demo and mission releases published by the <a href="https://boxedwine.org" rel="noopener">Boxedwine project</a>. They are checked against fixed checksums and scanned for malware before each release.</p>
+        <ul class="credits-list" id="game-credits"></ul>
+        <p>If you hold rights to a game listed here and want it removed, <a href="https://github.com/amanetize/wasmr/issues" rel="noopener">open an issue</a> and it will be taken down.</p>
+      </section>
+
+      <section aria-labelledby="licences">
+        <h2 id="licences">Licences</h2>
+        <ul class="credits-list">
+          <li><strong>wasmr</strong>: the website and its scripts are licensed under the <a href="https://github.com/amanetize/wasmr/blob/main/LICENSE" rel="noopener">GNU GPL v2</a>. Source: <a href="https://github.com/amanetize/wasmr" rel="noopener">github.com/amanetize/wasmr</a>.</li>
+          <li><strong>Boxedwine</strong>, the engine that runs the games: GNU GPL v2. Its files are unmodified; the engine page gets one added script, a safety guard that only lets it run inside the player. Exact source: commit <a href="https://github.com/danoon2/Boxedwine/tree/c2136e3a" rel="noopener">c2136e3a</a>.</li>
+          <li><strong>Windows runtime</strong>: Tiny Core Linux 15 with <a href="https://www.winehq.org" rel="noopener">Wine</a> 11.0 (GNU LGPL v2.1), packaged by the <a href="https://boxedwine.org" rel="noopener">Boxedwine project</a> as filesystem 66. Sources: <a href="https://gitlab.winehq.org/wine/wine" rel="noopener">Wine</a>, <a href="http://tinycorelinux.net/15.x/x86/release/src/" rel="noopener">Tiny Core Linux</a>.</li>
+          <li><strong>Type</strong>: <a href="https://github.com/ateliertriay/bricolage" rel="noopener">Bricolage Grotesque</a>, SIL Open Font License 1.1.</li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>Runs on <a href="https://github.com/danoon2/Boxedwine" rel="noopener">Boxedwine</a> and Wine. Games and box art belong to their rights holders.</p>
+    </footer>
+
+    <noscript><p class="noscript">The game credits list needs JavaScript; everything else on this page works without it.</p></noscript>
+    <script type="module" src="/src/about.ts"></script>
+  </body>
+</html>

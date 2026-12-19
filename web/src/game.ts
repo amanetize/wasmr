@@ -1,12 +1,37 @@
 import "./styles.css";
 import { findGame, type GameProfile, gameFile, packageUrls, RUNTIME } from "./catalog";
 import { type DeviceInfo, rowsFor } from "./device";
+import { initErrorReporting } from "./errors";
 import { renderHero, setBackdrop } from "./feature";
 import { el, formatBytes } from "./format";
+import {
+  type Action,
+  actionLabel,
+  BUTTON_LABELS,
+  firstPad,
+  keyFor,
+  loadMapping,
+  PAD_BUTTONS,
+  type PadButton,
+  type PadMapping,
+  resetMapping,
+  saveMapping,
+} from "./gamepad";
 import { cachedBytes, ensureFiles, installedVersion, registerServiceWorker, removeFiles, updateAvailable, verifyFile } from "./packages";
+import { decodeSaveFile, downloadBlob, exportSaves, restoreSaves, SaveFileError } from "./saves";
 import { clearStats, formatLastPlayed, formatPlayTime, statsFor } from "./stats";
 import { type StorageSummary, storageSummary } from "./storage";
-import { checkItems, initDeviceStatus, openManageDialog, refreshDeviceStatus, showBrowserHint, showUpdatePrompt } from "./ui";
+import {
+  checkItems,
+  confirmDialog,
+  initDeviceStatus,
+  openManageDialog,
+  refreshDeviceStatus,
+  showBrowserHint,
+  showUpdatePrompt,
+} from "./ui";
+
+initErrorReporting("game");
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -26,6 +51,15 @@ if (!found) {
 }
 const game: GameProfile = found;
 document.title = `${game.title} · wasmr`;
+// Per-game address and description, for search engines that run scripts.
+for (const [selector, value] of [
+  ['link[rel="canonical"]', `https://wasmr.pages.dev/game?game=${encodeURIComponent(game.id)}`],
+  ['meta[property="og:url"]', `https://wasmr.pages.dev/game?game=${encodeURIComponent(game.id)}`],
+  ['meta[property="og:title"]', `${game.title} · wasmr`],
+  ['meta[property="og:description"]', game.tagline],
+] as const) {
+  document.querySelector(selector)?.setAttribute(selector.startsWith("link") ? "href" : "content", value);
+}
 
 let device: DeviceInfo | null = null;
 let summary: StorageSummary | null = null;
@@ -65,6 +99,7 @@ function renderStorage(): void {
     ],
   ]);
   ($("btn-manage") as HTMLButtonElement).disabled = total === 0 && summary.runtime === 0;
+  ($("btn-export-saves") as HTMLButtonElement).disabled = !s.hasSaves;
 }
 
 function renderHistory(): void {
@@ -132,6 +167,47 @@ $("btn-manage").addEventListener("click", async () => {
   if (await openManageDialog([game], summary)) await refresh();
 });
 
+// ------------------------------------------------------------ saves
+$("btn-export-saves").addEventListener("click", async () => {
+  const out = $("saves-result");
+  const saved = await exportSaves([game]);
+  if (!saved) {
+    out.textContent = "This game has no saves yet.";
+    return;
+  }
+  downloadBlob(saved.blob, saved.name);
+  out.textContent = `Saved "${saved.name}". Import it on any computer to carry on where you left off.`;
+});
+
+$("btn-import-saves").addEventListener("click", () => ($("import-file") as HTMLInputElement).click());
+$("import-file").addEventListener("change", async (e) => {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = "";
+  if (!file) return;
+  const out = $("saves-result");
+  try {
+    const saves = await decodeSaveFile(file);
+    const mine = saves.games.find((g) => g.id === game.id);
+    if (!mine) {
+      const names = saves.games.map((g) => g.title).join(", ");
+      out.textContent = `That file has saves for ${names}, not ${game.title}. Import it from that game's page or the Storage page.`;
+      return;
+    }
+    const ok = await confirmDialog(
+      `Replace ${game.title} saves?`,
+      `The saves and settings on this computer will be replaced with the ones in "${file.name}". Close any tab where ${game.title} is running first.`,
+      "Replace saves",
+    );
+    if (!ok) return;
+    await restoreSaves({ ...saves, games: [mine] });
+    out.textContent = "Saves imported. They load the next time you play.";
+    await refresh();
+  } catch (err) {
+    out.textContent = err instanceof SaveFileError ? err.message : "The saves couldn't be imported. Try again.";
+  }
+});
+
 $("btn-clear-history").addEventListener("click", () => {
   clearStats(game.id);
   renderHistory();
@@ -158,9 +234,100 @@ function renderControls(): void {
       ? "Controller: not supported yet. Play with keyboard and mouse."
       : game.controller === "partial"
         ? "Controller: partly supported. Some actions still need the keyboard."
-        : "Controller: supported.";
+        : "Controller: works with Xbox, PlayStation and most other controllers. It presses this game's keys for you; change the buttons below.";
   if (game.notes) $("controller-note").append(" ", game.notes);
 }
+
+// ------------------------------------------------------------ controller mapping
+let pad: PadMapping = loadMapping(game);
+let capturing: PadButton | null = null;
+
+function setPad(next: PadMapping): void {
+  pad = next;
+  saveMapping(game, pad);
+  renderPad();
+}
+
+function renderPad(): void {
+  if (game.controller === "none") return;
+  $("pad").hidden = false;
+  ($("pad-left") as HTMLSelectElement).value = pad.leftStick;
+  ($("pad-right") as HTMLSelectElement).value = pad.rightStick;
+  ($("pad-speed") as HTMLInputElement).value = String(pad.sensitivity);
+  ($("pad-invert") as HTMLInputElement).checked = pad.invertY;
+  $("pad-rows").replaceChildren(
+    ...PAD_BUTTONS.map((b) => {
+      const current = el("td", {}, capturing === b ? "Press a key…" : actionLabel(pad.buttons[b]));
+      const change = el("button", { type: "button", class: "btn-text" }, capturing === b ? "Cancel" : "Change");
+      change.setAttribute("aria-label", capturing === b ? `Cancel changing ${BUTTON_LABELS[b]}` : `Change ${BUTTON_LABELS[b]}`);
+      change.addEventListener("click", () => {
+        capturing = capturing === b ? null : b;
+        renderPad();
+      });
+      const cells = [el("th", { scope: "row" }, BUTTON_LABELS[b]), current, el("td", {}, change)];
+      if (capturing === b) {
+        const choose = (a: Action) => {
+          capturing = null;
+          setPad({ ...pad, buttons: { ...pad.buttons, [b]: a } });
+        };
+        const extra = el("span", { class: "pad-choices" });
+        for (const [label, action] of [
+          ["Left click", { type: "mouse", button: 0 }],
+          ["Right click", { type: "mouse", button: 2 }],
+          ["Nothing", { type: "none" }],
+        ] as [string, Action][]) {
+          const btn = el("button", { type: "button", class: "btn-text" }, label);
+          btn.addEventListener("click", () => choose(action));
+          extra.append(btn);
+        }
+        current.append(" or ", extra);
+      }
+      return el("tr", {}, ...cells);
+    }),
+  );
+}
+
+window.addEventListener(
+  "keydown",
+  (e) => {
+    if (!capturing) return;
+    const action = keyFor(e.code);
+    e.preventDefault();
+    e.stopPropagation();
+    if (!action) {
+      $("pad-status").textContent = `${e.key} can't be sent by a controller. Pick another key.`;
+      return;
+    }
+    const b = capturing;
+    capturing = null;
+    setPad({ ...pad, buttons: { ...pad.buttons, [b]: action } });
+  },
+  true,
+);
+
+$("pad-left").addEventListener("change", (e) =>
+  setPad({ ...pad, leftStick: (e.target as HTMLSelectElement).value as PadMapping["leftStick"] }),
+);
+$("pad-right").addEventListener("change", (e) =>
+  setPad({ ...pad, rightStick: (e.target as HTMLSelectElement).value as PadMapping["rightStick"] }),
+);
+$("pad-speed").addEventListener("change", (e) => setPad({ ...pad, sensitivity: Number((e.target as HTMLInputElement).value) }));
+$("pad-invert").addEventListener("change", (e) => setPad({ ...pad, invertY: (e.target as HTMLInputElement).checked }));
+$("pad-reset").addEventListener("click", () => {
+  resetMapping(game);
+  pad = loadMapping(game);
+  capturing = null;
+  renderPad();
+});
+
+function showPadStatus(): void {
+  const p = firstPad();
+  $("pad-status").textContent = p
+    ? `Connected: ${p.id.replace(/\s*\(.*$/, "")}. Your changes are saved in this browser.`
+    : "No controller connected. Plug one in, or press a button on it, and it shows here.";
+}
+window.addEventListener("gamepadconnected", showPadStatus);
+window.addEventListener("gamepaddisconnected", showPadStatus);
 
 async function refresh(): Promise<void> {
   summary = await storageSummary();
@@ -176,6 +343,8 @@ async function refresh(): Promise<void> {
 renderTop();
 renderHistory();
 renderControls();
+renderPad();
+showPadStatus();
 (async () => {
   await registerServiceWorker();
   await showBrowserHint();

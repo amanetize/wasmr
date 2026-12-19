@@ -71,12 +71,31 @@
     "height": 800,
     "credit": "Box art: Gathering of Developers, 2001 (scan via MobyGames)"
   },
-  "controller": "none",
+  "controller": "full",
   "keyart": {
     "src": "keyart/maxpayne.jpg",
     "width": 2560,
     "height": 826,
     "position": "62% 30%",
     "credit": "Key art: Remedy Entertainment / Rockstar Games (Steam library art)"
+  },
+  "gamepad": {
+    "buttons": {
+      "RT": "mouse:left",
+      "LT": "mouse:right",
+      "A": "Space",
+      "B": "ControlLeft",
+      "X": "KeyE",
+      "Y": "KeyR",
+      "LB": "ShiftLeft",
+      "Start": "Escape",
+      "Back": "Enter",
+      "Up": "Digit1",
+      "Right": "Digit2",
+      "Down": "Digit3",
+      "Left": "Digit4"
+    },
+    "leftStick": "wasd",
+    "rightStick": "mouse"
   }
 }

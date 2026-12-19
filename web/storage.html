@@ -5,6 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Storage · wasmr</title>
     <meta name="description" content="See and manage how much space wasmr's games, saves and the shared Windows runtime use in this browser." />
+    <link rel="canonical" href="https://wasmr.pages.dev/storage" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="wasmr" />
+    <meta property="og:url" content="https://wasmr.pages.dev/storage" />
+    <meta property="og:title" content="Storage · wasmr" />
+    <meta property="og:description" content="See and manage the games and saves wasmr keeps in this browser." />
+    <meta property="og:image" content="https://wasmr.pages.dev/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="wasmr: classic PC games in your browser, with Half-Life, Max Payne and Need for Speed box art" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#08090b" />
     <meta name="color-scheme" content="dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -19,6 +30,7 @@
       <nav class="tabs" aria-label="Primary">
         <a class="tab" href="/">Library</a>
         <a class="tab" href="/storage" aria-current="page">Storage</a>
+        <a class="tab" href="/about">About</a>
       </nav>
       <button class="device-status" id="device-status" type="button" aria-haspopup="dialog" aria-controls="device-panel">
         <span class="dot" aria-hidden="true"></span>
@@ -37,7 +49,13 @@
       <div class="table-actions">
         <button type="button" class="btn-secondary" id="btn-remove-selected" disabled>Remove from selected games</button>
         <p class="muted" id="selected-count" role="status"></p>
+        <span class="table-actions-end">
+          <button type="button" class="btn-text" id="btn-backup">Back up all saves</button>
+          <button type="button" class="btn-text" id="btn-restore">Restore from a backup…</button>
+          <input type="file" id="restore-file" accept=".wasmrsave" hidden />
+        </span>
       </div>
+      <p class="muted" id="backup-result" role="status"></p>
       <div class="table-wrap">
         <table class="storage-table">
           <caption class="visually-hidden">Space used per game</caption>
@@ -78,7 +96,7 @@
     </dialog>
 
     <footer class="footer">
-      <p>Everything shown here is measured in this browser. Nothing about your games or play time is sent anywhere.</p>
+      <p>Everything shown here is measured in this browser. Your games, saves and play time stay here. See <a href="/about#privacy">privacy</a>.</p>
       <p>Runs on <a href="https://github.com/danoon2/Boxedwine" rel="noopener">Boxedwine</a> and Wine. Games and box art belong to their publishers.</p>
     </footer>
 

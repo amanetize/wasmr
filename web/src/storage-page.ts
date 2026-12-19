@@ -1,11 +1,15 @@
 import "./styles.css";
 import { GAMES, type GameProfile, packageUrls } from "./catalog";
+import { initErrorReporting } from "./errors";
 import { gameUrl } from "./feature";
 import { el, formatBytes } from "./format";
 import { cachedBytes } from "./packages";
+import { decodeSaveFile, downloadBlob, exportSaves, restoreSaves, SaveFileError } from "./saves";
 import { formatLastPlayed, statsFor } from "./stats";
 import { type StorageSummary, storageSummary } from "./storage";
-import { initDeviceStatus, openManageDialog, showBrowserHint, showUpdatePrompt } from "./ui";
+import { confirmDialog, initDeviceStatus, openManageDialog, showBrowserHint, showUpdatePrompt } from "./ui";
+
+initErrorReporting("storage");
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const rowsEl = $("storage-rows");
@@ -108,3 +112,39 @@ async function refresh(): Promise<void> {
   );
   await refresh();
 })();
+
+// ------------------------------------------------------------ backup and restore
+$("btn-backup").addEventListener("click", async () => {
+  const out = $("backup-result");
+  const saved = await exportSaves(GAMES);
+  if (!saved) {
+    out.textContent = "There are no saves to back up yet.";
+    return;
+  }
+  downloadBlob(saved.blob, saved.name);
+  out.textContent = `Backed up saves for ${saved.games.map((g) => g.title).join(", ")} in "${saved.name}".`;
+});
+
+$("btn-restore").addEventListener("click", () => ($("restore-file") as HTMLInputElement).click());
+$("restore-file").addEventListener("change", async (e) => {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = "";
+  if (!file) return;
+  const out = $("backup-result");
+  try {
+    const saves = await decodeSaveFile(file);
+    const names = saves.games.map((g) => g.title).join(", ");
+    const ok = await confirmDialog(
+      "Replace saves from this backup?",
+      `Saves and settings for ${names} will be replaced with the ones in "${file.name}". Other games are not touched. Close any tab where these games are running first.`,
+      "Replace saves",
+    );
+    if (!ok) return;
+    await restoreSaves(saves);
+    out.textContent = `Restored saves for ${names}.`;
+    location.reload();
+  } catch (err) {
+    out.textContent = err instanceof SaveFileError ? err.message : "The backup couldn't be restored. Try again.";
+  }
+});

@@ -18,6 +18,10 @@ Each figure includes the 217 MB Windows runtime that every game shares, so a sec
 
 **Browser:** a recent Chrome, Edge or Brave on a desktop or laptop. Firefox, Safari, phones and private windows are not supported yet.
 
+**Controllers:** Xbox, PlayStation and most other controllers work. Each game has a default layout, and you can change the buttons on its page.
+
+**Saves:** export one game's saves from its page, or back up all of them from the Storage page. Import them on any computer to carry on.
+
 ## How it works
 
 - **[Boxedwine](https://github.com/danoon2/Boxedwine)**, compiled to WebAssembly, runs a small Linux with [Wine](https://www.winehq.org/), which runs the Windows game. Its JIT turns x86 code into WebAssembly as the game runs.
@@ -60,6 +64,16 @@ Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/dep
 5. Deploys with Wrangler.
 
 Pull requests run the same checks without deploying.
+
+## Error reports (optional)
+
+Error reports go to [Sentry](https://sentry.io), and only when a DSN is set. Without one, nothing is sent and the Sentry code is never downloaded. To turn reports on:
+1. Create a Sentry project (platform: Browser JavaScript).
+2. In its settings, turn on **Prevent storing of IP addresses**.
+3. Copy the project's DSN.
+4. On GitHub, add it as a repository **variable** (not a secret) named `SENTRY_DSN`, then redeploy.
+
+The About page then tells players what is sent.
 
 ## Project layout
 

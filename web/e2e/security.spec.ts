@@ -62,3 +62,28 @@ test("inside the player, a malformed setting stops the engine page", async ({ pa
   const frame = page.frames().find((f) => f.url().includes("/engine/boxedwine"));
   expect(await frame?.evaluate(() => document.querySelectorAll("script, canvas, b").length)).toBe(0);
 });
+
+// ZAP's CSP alerts are muted (.github/zap-rules.tsv), so the exact policies are pinned here.
+test("pages and the engine send the expected security headers", async ({ request }) => {
+  const site = (await request.get("/")).headers();
+  expect(site["content-security-policy"]).toContain("script-src 'self';");
+  expect(site["content-security-policy"]).not.toContain("unsafe-eval");
+  expect(site["content-security-policy"]).toContain("frame-ancestors 'self'");
+  expect(site["strict-transport-security"]).toContain("max-age=");
+  expect(site["cross-origin-embedder-policy"]).toBe("require-corp");
+  expect(site["access-control-allow-origin"]).toBeUndefined();
+  const engine = (await request.get("/engine/boxedwine.js")).headers();
+  expect(engine["content-security-policy"]).toContain("'wasm-unsafe-eval'");
+  expect(engine["content-security-policy"]).not.toMatch(/'unsafe-eval'|script-src[^;]*'unsafe-inline'/);
+});
+
+test("with error reports off, nothing is sent to Sentry", async ({ page }) => {
+  const sentry: string[] = [];
+  page.on("request", (r) => {
+    if (/sentry/i.test(r.url())) sentry.push(r.url());
+  });
+  await page.goto("/");
+  await page.goto("/play?game=nope");
+  await page.waitForTimeout(2500);
+  expect(sentry).toEqual([]);
+});

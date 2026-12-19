@@ -67,3 +67,11 @@ test("old .html addresses redirect to the clean ones, keeping the query", async 
   await page.goto("/play.html?game=halflife");
   expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe("/play?game=halflife");
 });
+
+test("about page lists every game's credits, and the sitemap lists every game", async ({ page, request }) => {
+  await page.goto("/about");
+  await expect(page.getByRole("heading", { name: "Licences" })).toBeVisible();
+  await expect(page.locator("#game-credits li")).toHaveCount(3);
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  for (const id of ["halflife", "maxpayne", "nfshp2"]) expect(sitemap).toContain(`/game?game=${id}`);
+});

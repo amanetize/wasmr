@@ -50,8 +50,13 @@ async function loadHeaderRules() {
       const re = new RegExp(`^${line.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`);
       rules.push({ re, headers: [] });
     } else if (rules.length) {
-      const i = line.indexOf(":");
-      if (i > 0) rules.at(-1).headers.push([line.slice(0, i).trim(), line.slice(i + 1).trim()]);
+      const t = line.trim();
+      if (t.startsWith("!")) {
+        rules.at(-1).headers.push([t, ""]); // "! Name" removes a header set earlier
+        continue;
+      }
+      const i = t.indexOf(":");
+      if (i > 0) rules.at(-1).headers.push([t.slice(0, i).trim(), t.slice(i + 1).trim()]);
     }
   }
   return rules;
@@ -60,11 +65,20 @@ async function loadHeaderRules() {
 async function headersFor(pathname) {
   // Pages' defaults, before the rules apply (they may override or remove them).
   const out = { "Cache-Control": "public, max-age=0, must-revalidate", "Access-Control-Allow-Origin": "*" };
+  // Like Pages: a header set by two matching rules gets both values, joined with ", "
+  // (use "! Name" first to replace instead); rules replace the defaults above.
+  const fromRules = new Set();
   for (const rule of await loadHeaderRules()) {
     if (!rule.re.test(pathname)) continue;
     for (const [name, value] of rule.headers) {
-      if (name.startsWith("!")) delete out[name.slice(1).trim()];
-      else out[name] = value;
+      if (name.startsWith("!")) {
+        const gone = name.slice(1).trim();
+        delete out[gone];
+        fromRules.delete(gone);
+      } else {
+        out[name] = fromRules.has(name) ? `${out[name]}, ${value}` : value;
+        fromRules.add(name);
+      }
     }
   }
   return out;

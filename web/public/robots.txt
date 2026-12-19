@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /engine/
-Disallow: /play.html
+Disallow: /play
+
+Sitemap: https://wasmr.pages.dev/sitemap.xml

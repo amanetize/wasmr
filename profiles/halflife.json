@@ -65,12 +65,33 @@
     "height": 800,
     "credit": "Box art: Sierra Studios, 1998 (scan via MobyGames). Uplink shipped as a free demo with no box of its own."
   },
-  "controller": "none",
+  "controller": "full",
   "keyart": {
     "src": "keyart/halflife.jpg",
     "width": 2560,
     "height": 826,
     "position": "50% 40%",
     "credit": "Key art: Valve (Steam library art)"
+  },
+  "gamepad": {
+    "buttons": {
+      "RT": "mouse:left",
+      "LT": "mouse:right",
+      "A": "Space",
+      "B": "ControlLeft",
+      "X": "KeyE",
+      "Y": "KeyR",
+      "LB": "KeyQ",
+      "RB": "KeyF",
+      "Start": "Escape",
+      "Back": "Tab",
+      "Up": "Digit1",
+      "Right": "Digit2",
+      "Down": "Digit3",
+      "Left": "Digit4",
+      "LS": "ShiftLeft"
+    },
+    "leftStick": "wasd",
+    "rightStick": "mouse"
   }
 }

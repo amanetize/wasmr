@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import { GAMES, saveDatabases } from "./catalog";
+import { decodeSaveFile, encodeSaveFile, fromBase64, SaveFileError, saveFileName, toBase64, validateSaveFile } from "./saves";
+
+const game = GAMES.find((g) => g.id === "halflife")!;
+const [root] = saveDatabases(game);
+const good = () => ({
+  format: "wasmr-saves",
+  version: 1,
+  exported: "2026-12-19T00:00:00.000Z",
+  games: [
+    {
+      id: game.id,
+      title: game.title,
+      databases: [
+        {
+          name: root,
+          entries: [
+            {
+              path: `${root}/save/slot1.sav`,
+              mode: 33188,
+              timestamp: 1,
+              contents: toBase64(new Uint8Array([1, 2, 3])),
+              kind: "Uint8Array",
+            },
+          ],
+        },
+      ],
+    },
+  ],
+});
+
+describe("save files", () => {
+  it("round-trips through gzip", async () => {
+    const back = await decodeSaveFile(await encodeSaveFile(good() as never));
+    expect(back).toEqual(good());
+    expect([...fromBase64(back.games[0].databases[0].entries[0].contents!)]).toEqual([1, 2, 3]);
+  });
+  it("accepts a valid file", () => {
+    expect(validateSaveFile(good()).games[0].id).toBe("halflife");
+  });
+  it("rejects unknown games, foreign databases and paths outside the game", () => {
+    const cases: ((f: ReturnType<typeof good>) => void)[] = [
+      (f) => (f.games[0].id = "nope"),
+      (f) => (f.games[0].databases[0].name = "/root/app/OtherGame.zip"),
+      (f) => (f.games[0].databases[0].entries[0].path = "/root/app/OtherGame.zip/x"),
+      (f) => (f.games[0].databases[0].entries[0].path = `${root}/../../x`),
+      (f) => ((f as { format: string }).format = "zip"),
+      (f) => (f.games[0].databases[0].entries[0].kind = "Float64Array"),
+    ];
+    for (const mutate of cases) {
+      const f = good();
+      mutate(f);
+      expect(() => validateSaveFile(f)).toThrow(SaveFileError);
+    }
+  });
+  it("rejects files that aren't gzip JSON", async () => {
+    await expect(decodeSaveFile(new Blob(["hello"]))).rejects.toThrow(SaveFileError);
+  });
+  it("names files after the game and date", () => {
+    expect(saveFileName([game], new Date("2026-12-19T10:00:00Z"))).toBe("Half-Life: Uplink saves 2026-12-19.wasmrsave".replace(":", ""));
+    expect(saveFileName(GAMES, new Date("2026-12-19T10:00:00Z"))).toBe("wasmr saves 2026-12-19.wasmrsave");
+  });
+});

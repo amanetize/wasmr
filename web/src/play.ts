@@ -1,16 +1,22 @@
 import "./styles.css";
 import { engineUrl, findGame, type GameProfile, packageUrls } from "./catalog";
 import { type CheckRow, checkDevice, limitedBrowserHint, rowsFor, verdict } from "./device";
+import { initErrorReporting, reportProblem } from "./errors";
 import { setBackdrop } from "./feature";
 import { el, formatBytes, formatDuration } from "./format";
+import { firstPad, loadMapping, PadInput } from "./gamepad";
 import { picture } from "./images";
 import { cachedBytes, ensureFiles, registerServiceWorker, useLatestWorker } from "./packages";
 import { sessionTracker } from "./stats";
 
+initErrorReporting("play");
+
 // ---- Engine page access (same origin, so the parent can reach into it) ----
 interface EngineWindow extends Window {
   KeyboardEvent: typeof KeyboardEvent;
+  MouseEvent: typeof MouseEvent;
   Module?: {
+    _boxedwineEmscriptenMouseMove?: (dx: number, dy: number, relative: number) => void;
     pauseMainLoop?: () => void;
     resumeMainLoop?: () => void;
     boxedwineAudio?: { context?: AudioContext };
@@ -46,6 +52,8 @@ let game: GameProfile;
 let tracker: ReturnType<typeof sessionTracker> | null = null;
 let frame: HTMLIFrameElement | null = null;
 let running = false;
+/** The device check, attached to error reports (when they're on). */
+let lastDevice: Record<string, unknown> | null = null;
 let paused = false;
 let muted = false;
 let lastInput = Date.now();
@@ -105,6 +113,7 @@ function showToast(text: string, ms = 4000): void {
 
 function fail(stepIndex: number, title: string, text: string): void {
   setStep(stepIndex, "error");
+  reportProblem(`Play: ${title}`, { game: game?.id ?? "unknown", step: String(stepIndex) }, { device: lastDevice });
   showMessage(title, text, [
     { label: "Try again", primary: true, onClick: () => location.reload() },
     { label: "Back to library", onClick: () => (location.href = "/") },
@@ -251,6 +260,7 @@ function startEngine(): void {
 function reveal(): void {
   setStep(4, "done");
   running = true;
+  startPad();
   tracker?.start();
   loader.classList.add("fade-out");
   window.setTimeout(() => {
@@ -324,6 +334,7 @@ function audioContext(): AudioContext | undefined {
 function pause(reason: "hidden" | "idle"): void {
   if (!running || paused) return;
   paused = true;
+  padInput?.releaseAll();
   tracker?.stop();
   veil.hidden = true;
   engine()?.Module?.pauseMainLoop?.();
@@ -356,6 +367,75 @@ function resume(): void {
 function noteInput(): void {
   lastInput = Date.now();
 }
+
+// ----------------------------------------------------------------- controller
+// The controller presses the game's own keys and mouse buttons (src/gamepad.ts). Keys and
+// clicks go to the game's canvas like real input; look movement goes straight to the
+// engine's relative-mouse call, so it works with or without mouse capture.
+let padInput: PadInput | null = null;
+let padFrame = 0;
+let padWasPressed = false;
+
+function padTarget(canvas: HTMLElement, w: EngineWindow) {
+  const center = () => {
+    const r = canvas.getBoundingClientRect();
+    return { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+  };
+  return {
+    key(a: { key: string; code: string; keyCode: number }, down: boolean) {
+      const init = { key: a.key, code: a.code, keyCode: a.keyCode, which: a.keyCode, bubbles: true, cancelable: true } as KeyboardEventInit;
+      canvas.dispatchEvent(new w.KeyboardEvent(down ? "keydown" : "keyup", init));
+    },
+    mouseButton(button: 0 | 2, down: boolean) {
+      canvas.dispatchEvent(
+        new w.MouseEvent(down ? "mousedown" : "mouseup", {
+          ...center(),
+          button,
+          buttons: down ? (button === 0 ? 1 : 2) : 0,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    },
+    mouseMove(dx: number, dy: number) {
+      w.Module?._boxedwineEmscriptenMouseMove?.(dx, dy, 1);
+    },
+  };
+}
+
+function padTick(now: number): void {
+  padFrame = 0;
+  const p = firstPad();
+  if (!p || !running) return;
+  if (paused) {
+    // Any button resumes, like a console.
+    const pressed = p.buttons.some((b) => b.pressed);
+    if (pressed && !padWasPressed) resume();
+    padWasPressed = pressed;
+  } else {
+    const w = engine();
+    const canvas = engineDoc()?.getElementById("canvas");
+    if (w && canvas) {
+      padInput ??= new PadInput(padTarget(canvas, w), loadMapping(game));
+      if (padInput.poll(p, now)) noteInput();
+    }
+    padWasPressed = p.buttons.some((b) => b.pressed);
+  }
+  padFrame = requestAnimationFrame(padTick);
+}
+
+function startPad(): void {
+  if (!padFrame && firstPad()) padFrame = requestAnimationFrame(padTick);
+}
+
+window.addEventListener("gamepadconnected", () => {
+  showToast("Controller connected. Change its buttons on the game's page.", 4000);
+  startPad();
+});
+window.addEventListener("gamepaddisconnected", () => {
+  padInput?.releaseAll();
+  if (!firstPad()) showToast("Controller disconnected.", 3000);
+});
 
 // User choice (2026-12-19): idle only pauses; the game is never unloaded automatically.
 function idleCheck(): void {
@@ -440,6 +520,14 @@ async function main(): Promise<void> {
   const have = await cachedBytes(files);
   const total = files.reduce((n, f) => n + f.bytes, 0);
   const info = await checkDevice();
+  lastDevice = {
+    browser: info.browser,
+    cores: info.cores,
+    memoryGB: info.memoryGB,
+    gpu: info.gpu,
+    webgl2: info.webgl2,
+    cpuScore: info.cpuScore,
+  };
   const rows = rowsFor(info, game, total - have);
   renderChecks(rows);
   const v = verdict(rows);

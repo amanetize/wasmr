@@ -176,3 +176,29 @@ export function openManageDialog(games: GameProfile[], summary: StorageSummary):
     dialog.showModal();
   });
 }
+
+/** A yes/no question in the site's dialog style. Resolves true when confirmed. */
+export function confirmDialog(title: string, text: string, confirmLabel: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const ok = el("button", { type: "button", class: "btn-play small" }, confirmLabel);
+    const cancel = el("button", { type: "button", class: "btn-secondary" }, "Cancel");
+    const dialog = el(
+      "dialog",
+      { class: "device-panel manage", "aria-labelledby": "confirm-title" },
+      el("header", {}, el("h2", { id: "confirm-title" }, title)),
+      el("p", { class: "muted" }, text),
+      el("div", { class: "message-actions" }, ok, cancel),
+    );
+    const close = (yes: boolean) => {
+      dialog.close();
+      dialog.remove();
+      resolve(yes);
+    };
+    ok.addEventListener("click", () => close(true));
+    cancel.addEventListener("click", () => close(false));
+    dialog.addEventListener("cancel", () => close(false));
+    document.body.append(dialog);
+    dialog.showModal();
+    cancel.focus();
+  });
+}

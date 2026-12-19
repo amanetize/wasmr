@@ -92,6 +92,9 @@ jobs:
           retention-days: 7
 
       - name: Stage the site
+        env:
+          # Error reports (off when empty). A DSN is not a secret: it ends up in the page.
+          VITE_SENTRY_DSN: ${{ vars.SENTRY_DSN }}
         run: |
           scripts/stage-site.sh deploy
           mv runtime/packages deploy/packages

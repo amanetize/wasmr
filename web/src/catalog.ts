@@ -30,8 +30,10 @@ export interface GameProfile {
   notes: string;
   requirements: { cpuScore: number; memoryGB: number };
   status: string;
-  /** Controller support: "none" until the Gamepad mapping (Phase 5) lands for this game. */
+  /** Controller support level shown to players. */
   controller: "none" | "partial" | "full";
+  /** Default controller mapping (src/gamepad.ts). */
+  gamepad?: import("./gamepad").ProfileGamepad;
 }
 
 import runtime from "./runtime.json";

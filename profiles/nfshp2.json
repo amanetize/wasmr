@@ -53,12 +53,28 @@
     "height": 1100,
     "credit": "Box art: Electronic Arts, 2002 (scan via LaunchBox Games Database)"
   },
-  "controller": "none",
+  "controller": "full",
   "keyart": {
     "src": "keyart/nfshp2.jpg",
     "width": 2560,
     "height": 1440,
     "position": "60% 45%",
     "credit": "Key art: Electronic Arts promotional render (via LaunchBox Games Database, filed there as fan art)"
+  },
+  "gamepad": {
+    "buttons": {
+      "RT": "ArrowUp",
+      "LT": "ArrowDown",
+      "A": "Enter",
+      "B": "Escape",
+      "X": "Space",
+      "Start": "Escape",
+      "Up": "ArrowUp",
+      "Down": "ArrowDown",
+      "Left": "ArrowLeft",
+      "Right": "ArrowRight"
+    },
+    "leftStick": "arrows",
+    "rightStick": "none"
   }
 }

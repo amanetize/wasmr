@@ -198,7 +198,7 @@ kbd { display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.7
 .usage-bar { max-width: 40rem; height: 8px; }
 #persist-line { margin-top: 0.75rem; font-size: 0.92rem; }
 .table-actions { display: flex; align-items: center; gap: 1rem; margin: 2.25rem 0 1rem; }
-.table-wrap { overflow-x: auto; background: rgba(18,20,24,0.94); border: 1px solid var(--line); border-radius: 14px; padding: 0.5rem 1.25rem; }
+.table-wrap { position: relative; /* anchors visually-hidden labels, so they scroll with the table */ overflow-x: auto; background: rgba(18,20,24,0.94); border: 1px solid var(--line); border-radius: 14px; padding: 0.5rem 1.25rem; }
 .storage-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
 .storage-table th, .storage-table td { text-align: left; padding: 0.8rem 1rem 0.8rem 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .storage-table thead th { color: var(--muted); font-weight: 600; font-size: 0.88rem; }
@@ -276,3 +276,30 @@ body.play { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation: none !important; }
 }
+
+/* About page: long-form text */
+.prose { max-width: 48rem; }
+.prose section { margin-top: 2.5rem; }
+.prose h2 { font-weight: 800; font-size: 1.7rem; letter-spacing: -0.01em; margin: 0 0 0.75rem; }
+.prose h3 { font-weight: 700; font-size: 1.1rem; margin: 1.5rem 0 0.4rem; }
+.prose p, .prose li { line-height: 1.6; color: #dfe2e8; }
+.prose p + p { margin-top: 0.75rem; }
+.prose a { color: var(--text); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.credits-list { display: grid; gap: 0.6rem; padding-left: 1.2rem; margin: 1rem 0; }
+
+/* Save export and import */
+.save-actions { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin-top: 0.75rem; }
+.table-actions-end { margin-left: auto; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+
+/* Controller mapping */
+.pad { margin-top: 1.5rem; }
+.pad-title { font-weight: 700; font-size: 1.1rem; margin: 0 0 0.35rem; }
+.pad-sticks { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; margin: 1rem 0; align-items: end; }
+.pad-sticks label { display: grid; gap: 0.3rem; font-size: 0.9rem; color: var(--muted); }
+.pad-sticks select, .pad-sticks input[type="range"] { min-height: 44px; }
+.pad-sticks select { background: var(--surface-2); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 0 0.75rem; font: inherit; }
+.pad-sticks .pad-check { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; }
+.pad-table { width: 100%; max-width: 40rem; border-collapse: collapse; font-size: 0.95rem; }
+.pad-table th, .pad-table td { text-align: left; padding: 0.15rem 0.75rem 0.15rem 0; border-bottom: 1px solid var(--line); }
+.pad-table thead th { color: var(--muted); font-weight: 600; }
+.pad-choices { display: inline-flex; gap: 0.75rem; }

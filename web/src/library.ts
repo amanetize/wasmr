@@ -1,12 +1,15 @@
 import "./styles.css";
 import { GAMES, type GameProfile, gameFile, packageUrls } from "./catalog";
 import { type DeviceInfo, rowsFor, verdict } from "./device";
+import { initErrorReporting } from "./errors";
 import { gameUrl, playUrl, renderHero, setBackdrop } from "./feature";
 import { el, formatBytes } from "./format";
 import { picture } from "./images";
 import { cachedBytes, isCached } from "./packages";
 import { formatLastPlayed, statsFor } from "./stats";
 import { initDeviceStatus, refreshDeviceStatus, showBrowserHint, showUpdatePrompt } from "./ui";
+
+initErrorReporting("library");
 
 const hero = document.getElementById("main")!;
 const backdrop = document.getElementById("backdrop")!;

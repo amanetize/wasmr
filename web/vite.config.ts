@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
@@ -30,8 +30,25 @@ function serviceWorker(): Plugin {
   };
 }
 
+/** Emit /sitemap.xml: the public pages plus one page per game in /profiles. */
+function sitemap(): Plugin {
+  return {
+    name: "wasmr-sitemap",
+    generateBundle() {
+      const ids = readdirSync(resolve(__dirname, "../profiles"))
+        .filter((f) => f.endsWith(".json"))
+        .map((f) => JSON.parse(readFileSync(resolve(__dirname, "../profiles", f), "utf8")).id as string)
+        .sort();
+      const paths = ["/", "/storage", "/about", ...ids.map((id) => `/game?game=${encodeURIComponent(id)}`)];
+      const urls = paths.map((p) => `  <url><loc>https://wasmr.pages.dev${p.replace(/&/g, "&amp;")}</loc></url>`).join("\n");
+      const source = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+      this.emitFile({ type: "asset", fileName: "sitemap.xml", source });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [serviceWorker()],
+  plugins: [serviceWorker(), sitemap()],
   test: { include: ["src/**/*.test.ts"], environment: "node" },
   build: {
     outDir: "dist",
@@ -42,6 +59,7 @@ export default defineConfig({
         play: resolve(__dirname, "play.html"),
         game: resolve(__dirname, "game.html"),
         storage: resolve(__dirname, "storage.html"),
+        about: resolve(__dirname, "about.html"),
         notFound: resolve(__dirname, "404.html"),
       },
     },

@@ -27,7 +27,7 @@
     "mount": "app",
     "bytes": 2383520,
     "sha256": "fc364e2d42bd646ed34d70665981944eeaeb196e0d6a6872a4309ef3a646e780",
-    "source": "https://www.boxedwine.org/boxedwine/apps/arcade.zip",
+    "source": "https://boxedwine.org/boxedwine/apps/arcade.zip",
     "version": "1"
   },
   "launch": {

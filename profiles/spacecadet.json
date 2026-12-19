@@ -27,7 +27,7 @@
     "mount": "app",
     "bytes": 1126214,
     "sha256": "3fe21c974d6eaf3cb1cd1572672d46b700bbc3bbbf40ffed941a64197f7505df",
-    "source": "https://www.boxedwine.org/boxedwine/apps/pinball.zip",
+    "source": "https://boxedwine.org/boxedwine/apps/pinball.zip",
     "version": "1"
   },
   "launch": {

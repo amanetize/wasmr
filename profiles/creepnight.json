@@ -27,7 +27,7 @@
     "mount": "app",
     "bytes": 3327334,
     "sha256": "90bcc88573287c475d8792e72d2e00793aa23930574840a3b3c90aade9412151",
-    "source": "https://www.boxedwine.org/boxedwine/apps/pb2.zip",
+    "source": "https://boxedwine.org/boxedwine/apps/pb2.zip",
     "version": "1"
   },
   "launch": {

@@ -27,7 +27,7 @@
     "mount": "app",
     "bytes": 9468466,
     "sha256": "840ada6e54984ea8813177b3e32504f983d26ae6ad46e72ee9be8fa6d52f9c4d",
-    "source": "https://www.boxedwine.org/boxedwine/apps/mtm.zip",
+    "source": "https://boxedwine.org/boxedwine/apps/mtm.zip",
     "version": "1"
   },
   "launch": {

@@ -27,7 +27,7 @@
     "mount": "app",
     "bytes": 695273,
     "sha256": "331a8f1a4eee32f7166be58fd973f335fc9a51ca13a7b9d171ec19771bbf7e0f",
-    "source": "https://www.boxedwine.org/boxedwine/apps/castl11a.zip",
+    "source": "https://boxedwine.org/boxedwine/apps/castl11a.zip",
     "version": "1"
   },
   "launch": {

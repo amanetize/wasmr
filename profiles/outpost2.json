@@ -27,7 +27,7 @@
     "mount": "app",
     "bytes": 28735592,
     "sha256": "55c5dc172b4d53717b506b3bad08069169fc2f4db16c315a24d551f5328dc2eb",
-    "source": "https://www.boxedwine.org/boxedwine/apps/OP2Demo.zip",
+    "source": "https://boxedwine.org/boxedwine/apps/OP2Demo.zip",
     "version": "1"
   },
   "launch": {

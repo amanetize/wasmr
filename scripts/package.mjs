@@ -52,12 +52,20 @@ async function locate(item) {
   if (!download) throw new Error(`${item.label}: ${name} not found locally (looked in ${candidates.join(", ")}); pass --download`);
   await mkdir(cacheDir, { recursive: true });
   const dest = join(cacheDir, name);
-  console.log(`  downloading ${item.source}`);
-  const res = await fetch(item.source);
-  if (!res.ok || !res.body) throw new Error(`${item.label}: download failed (${res.status})`);
-  await pipeline(Readable.fromWeb(res.body), createWriteStream(`${dest}.part`));
-  await rename(`${dest}.part`, dest);
-  return dest;
+  // Retry a few times with growing pauses: one network blip shouldn't stop a deploy.
+  for (let attempt = 1; ; attempt++) {
+    console.log(`  downloading ${item.source}${attempt > 1 ? ` (attempt ${attempt})` : ""}`);
+    try {
+      const res = await fetch(item.source, { signal: AbortSignal.timeout(10 * 60_000) });
+      if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+      await pipeline(Readable.fromWeb(res.body), createWriteStream(`${dest}.part`));
+      await rename(`${dest}.part`, dest);
+      return dest;
+    } catch (e) {
+      if (attempt >= 4) throw new Error(`${item.label}: download failed after ${attempt} attempts (${e.cause?.code ?? e.message})`);
+      await new Promise((r) => setTimeout(r, 5000 * attempt));
+    }
+  }
 }
 
 async function packageOne(item) {

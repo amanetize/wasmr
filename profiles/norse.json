@@ -27,7 +27,7 @@
     "mount": "app",
     "bytes": 8396302,
     "sha256": "349ecb9af43081c0284cb5ba52ddcfb4ea226692522e0f3de9e88c2f464bb452",
-    "source": "https://www.boxedwine.org/boxedwine/apps/norse.zip",
+    "source": "https://boxedwine.org/boxedwine/apps/norse.zip",
     "version": "1"
   },
   "launch": {

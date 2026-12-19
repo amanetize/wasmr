@@ -27,7 +27,7 @@
     "mount": "app",
     "bytes": 18243448,
     "sha256": "d610055bdb88accf36a5f7ea34a491d6071d0bc4f88d2e3579cbb582014b33a4",
-    "source": "https://www.boxedwine.org/boxedwine/apps/c3.zip",
+    "source": "https://boxedwine.org/boxedwine/apps/c3.zip",
     "version": "1"
   },
   "launch": {

@@ -1,0 +1,89 @@
+{
+  "id": "pacman",
+  "order": 10,
+  "title": "Pac-Man",
+  "edition": "Return of Arcade trial",
+  "year": 1995,
+  "genre": "Arcade",
+  "developer": "Namco / Microsoft",
+  "tagline": "Eat the dots, dodge the ghosts.",
+  "description": "The arcade original, from Microsoft's Return of Arcade collection. Clear each maze of dots, and eat a power pellet to turn the tables on the ghosts.",
+  "boxart": {
+    "src": "boxart/pacman.jpg",
+    "width": 284,
+    "height": 351,
+    "credit": "Box art: Microsoft, 1995 (scan via LaunchBox Games Database)"
+  },
+  "keyart": {
+    "src": "keyart/pacman.jpg",
+    "width": 1920,
+    "height": 1080,
+    "position": "50% 40%",
+    "credit": "Background: background art for the arcade Pac-Man, filed there as fan art (via LaunchBox Games Database)"
+  },
+  "accent": "#9a6a00",
+  "package": {
+    "file": "arcade.zip",
+    "mount": "app",
+    "bytes": 2383520,
+    "sha256": "fc364e2d42bd646ed34d70665981944eeaeb196e0d6a6872a4309ef3a646e780",
+    "source": "https://www.boxedwine.org/boxedwine/apps/arcade.zip",
+    "version": "1"
+  },
+  "launch": {
+    "program": "PACDEMO.EXE",
+    "resolution": "800x600",
+    "bpp": 32
+  },
+  "ready": {
+    "after": "Showing Window",
+    "occurrences": 1,
+    "delayMs": 2500
+  },
+  "controls": [
+    [
+      "Arrow keys",
+      "Move"
+    ],
+    [
+      "F2",
+      "Start a game"
+    ],
+    [
+      "F3",
+      "Pause"
+    ]
+  ],
+  "notes": "Press F2 to start.",
+  "requirements": {
+    "cpuScore": 0.2,
+    "memoryGB": 4
+  },
+  "status": "tested",
+  "controller": "full",
+  "mouse": "free",
+  "autoKeys": [
+    {
+      "after": "Showing Window",
+      "occurrences": 1,
+      "delayMs": 3000,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "why": "Close the game's opening message box"
+    }
+  ],
+  "gamepad": {
+    "buttons": {
+      "Start": "F2",
+      "A": "F2",
+      "Back": "F3",
+      "Up": "ArrowUp",
+      "Down": "ArrowDown",
+      "Left": "ArrowLeft",
+      "Right": "ArrowRight"
+    },
+    "leftStick": "arrows",
+    "rightStick": "none"
+  }
+}

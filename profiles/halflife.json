@@ -93,5 +93,6 @@
     },
     "leftStick": "wasd",
     "rightStick": "mouse"
-  }
+  },
+  "order": 1
 }

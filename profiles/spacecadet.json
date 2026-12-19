@@ -1,0 +1,89 @@
+{
+  "id": "spacecadet",
+  "order": 9,
+  "title": "Full Tilt! Pinball: Space Cadet",
+  "edition": "Demo",
+  "year": 1995,
+  "genre": "Pinball",
+  "developer": "Cinematronics",
+  "tagline": "The classic space pinball table.",
+  "description": "Launch the ball, keep it alive with the flippers and work up through the ranks on the famous Space Cadet table.",
+  "boxart": {
+    "src": "boxart/spacecadet.jpg",
+    "width": 750,
+    "height": 888,
+    "credit": "Box art: Maxis, 1995 (scan via LaunchBox Games Database)"
+  },
+  "keyart": {
+    "src": "keyart/spacecadet.jpg",
+    "width": 640,
+    "height": 480,
+    "position": "50% 40%",
+    "credit": "Background: title screen (via LaunchBox Games Database)"
+  },
+  "accent": "#1f4f9a",
+  "package": {
+    "file": "pinball.zip",
+    "mount": "app",
+    "bytes": 1126214,
+    "sha256": "3fe21c974d6eaf3cb1cd1572672d46b700bbc3bbbf40ffed941a64197f7505df",
+    "source": "https://www.boxedwine.org/boxedwine/apps/pinball.zip",
+    "version": "1"
+  },
+  "launch": {
+    "program": "DEMO",
+    "resolution": "800x600",
+    "bpp": 32
+  },
+  "ready": {
+    "after": "Showing Window",
+    "occurrences": 1,
+    "delayMs": 2500
+  },
+  "controls": [
+    [
+      "Z",
+      "Left flipper"
+    ],
+    [
+      "/",
+      "Right flipper"
+    ],
+    [
+      "Space",
+      "Launch ball"
+    ],
+    [
+      "X and .",
+      "Nudge"
+    ],
+    [
+      "F2",
+      "New game"
+    ]
+  ],
+  "notes": "",
+  "requirements": {
+    "cpuScore": 0.3,
+    "memoryGB": 4
+  },
+  "status": "tested",
+  "controller": "full",
+  "mouse": "free",
+  "gamepad": {
+    "buttons": {
+      "LT": "KeyZ",
+      "LB": "KeyZ",
+      "RT": "Slash",
+      "RB": "Slash",
+      "A": "Space",
+      "Down": "Space",
+      "X": "KeyX",
+      "B": "Period",
+      "Start": "F2",
+      "Back": "F3"
+    },
+    "leftStick": "none",
+    "rightStick": "none"
+  }
+}

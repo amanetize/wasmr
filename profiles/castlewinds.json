@@ -1,0 +1,92 @@
+{
+  "id": "castlewinds",
+  "order": 7,
+  "title": "Castle of the Winds",
+  "edition": "Part One (shareware)",
+  "year": 1993,
+  "genre": "Role-playing",
+  "developer": "SaadaSoft",
+  "tagline": "Avenge your godparents in a Norse dungeon crawl.",
+  "description": "A turn-based role-playing game: explore town and dungeons, fight monsters, find gear and cast spells. Take your time; nothing moves until you do. The author allows sharing this part.",
+  "boxart": {
+    "src": "boxart/castlewinds.jpg",
+    "width": 1684,
+    "height": 1578,
+    "credit": "Box art: Epic MegaGames, 1993 (scan via LaunchBox Games Database)"
+  },
+  "keyart": {
+    "src": "keyart/castlewinds.jpg",
+    "width": 800,
+    "height": 600,
+    "position": "50% 40%",
+    "credit": "Background: title screen (via LaunchBox Games Database)"
+  },
+  "accent": "#3c5a8c",
+  "package": {
+    "file": "castl11a.zip",
+    "mount": "app",
+    "bytes": 695273,
+    "sha256": "331a8f1a4eee32f7166be58fd973f335fc9a51ca13a7b9d171ec19771bbf7e0f",
+    "source": "https://www.boxedwine.org/boxedwine/apps/castl11a.zip",
+    "version": "1"
+  },
+  "launch": {
+    "program": "CASTLE1.EXE",
+    "resolution": "800x600",
+    "bpp": 32
+  },
+  "ready": {
+    "after": "Showing Window",
+    "occurrences": 1,
+    "delayMs": 2500
+  },
+  "controls": [
+    [
+      "Arrow keys",
+      "Move"
+    ],
+    [
+      "Mouse",
+      "Menus and items"
+    ],
+    [
+      "Enter",
+      "Confirm"
+    ],
+    [
+      "Esc",
+      "Cancel"
+    ]
+  ],
+  "notes": "Turn-based, so there's no rush. A controller moves and confirms; menus need the mouse.",
+  "requirements": {
+    "cpuScore": 0.2,
+    "memoryGB": 4
+  },
+  "status": "tested",
+  "controller": "partial",
+  "mouse": "auto",
+  "autoKeys": [
+    {
+      "after": "Showing Window",
+      "occurrences": 1,
+      "delayMs": 3000,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "why": "Close the game's opening message box"
+    }
+  ],
+  "gamepad": {
+    "buttons": {
+      "A": "Enter",
+      "B": "Escape",
+      "Up": "ArrowUp",
+      "Down": "ArrowDown",
+      "Left": "ArrowLeft",
+      "Right": "ArrowRight"
+    },
+    "leftStick": "arrows",
+    "rightStick": "none"
+  }
+}

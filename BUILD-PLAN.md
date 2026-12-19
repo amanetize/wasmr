@@ -257,7 +257,7 @@ Status: ✅ done (2026-12-19), 🟡 partly done, ⬜ to do. Where more than one 
 **Quality and operations**
 - ✅ TypeScript in strict mode; the build fails on type errors
 - ✅ Biome lint and format; Vitest units (17); Playwright smoke tests (8) in installed Chrome
-- 🟡 Error reports via Sentry (owner's choice): built and tested off; turns on when the `SENTRY_DSN` repository variable is set
+- ✅ Error reports via Sentry (owner's choice), live since 2026-12-19: EU region, errors only, IP storage off; a test error from wasmr.pages.dev arrived with no user, IP or cookie data
 - ✅ Deploy pipeline: checks, malware scan, browser tests (cold, interrupted, warm), limit check, last 3 deployments kept for rollback
 
 ## Later, not in scope now
@@ -274,6 +274,7 @@ R2 and a custom domain; Firefox, Safari and mobile; 64-bit games; multiplayer; u
 - Glitch lines at startup (Phase 1, not yet reproduced or captured). Watch for them in Phase 2 and record which renderer and transition they appear in.
 - Controller input made from synthetic browser events is unverified until tested.
 
+- **Simpler games (2026-12-20):** owner's choice: keep Half-Life and Max Payne, grey out Need for Speed as "Coming soon", and add nine games from Boxedwine's tested demos: Caesar III, Outpost 2, Norse by Norse West, Monster Truck Madness, Castle of the Winds, Creep Night and Space Cadet pinball, Pac-Man and SkiFree. All nine reach "Click to play" through the real loader in 10–14 s, using the engine's "Showing Window" log line as the ready signal. Library sorted richest to simplest. The player now follows the game's own cursor for mouse capture (Need for Speed never captures), and fullscreen no longer brings up a prompt. Age of Empires was tried and fails (DirectDraw error).
 - **Remaining items (2026-12-19):** save export/import per game and as a full backup (Phase 4); controller defaults plus remapping; About page; link-preview card, canonical URLs and sitemap; Sentry error reports (off until a DSN is set); ZAP findings triaged in `.github/zap-rules.tsv`; HSTS.
 - **Security audit 001 (2026-12-19):** `records/security-audit-001.md`. Separate-verifier audit. 8 findings confirmed (1 medium, 4 low, 3 informational), 7 rejected, 3 new informational notes. All fixed. Added Semgrep and TruffleHog on every PR and push, a weekly OWASP ZAP baseline of the live site, and a ClamAV scan of game files on every deploy.
 - **Backend loop (2026-12-19):** audit `anti-slop/audit-004-backend-2026-12-19.md`. Done: `_headers` as the single header source (the local server reads it), enforced CSP (strict site policy; engine policy with `'wasm-unsafe-eval'` and hashed inline handlers), and a security smoke test. Decided: pieces of 16 MiB, put back together through the service worker; deploy with GitHub Actions + Wrangler, game files fetched from boxedwine.org and checked by SHA-256; address `wasmr.pages.dev`. Built: packaging, staging, limit check and `.github/workflows/deploy.yml` (not yet run on GitHub).

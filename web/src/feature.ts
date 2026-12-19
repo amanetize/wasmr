@@ -48,15 +48,21 @@ export function renderHero(
   opts: { rows: CheckRow[] | null; remaining: number; detailsLink: boolean },
 ): void {
   const v = opts.rows ? verdict(opts.rows) : null;
-  const play = el("a", { class: "btn-play", href: playUrl(g) }, "Play");
-  play.setAttribute("aria-label", `Play ${g.title}`);
-  if (v === "unsupported") {
+  const play = el("a", { class: "btn-play", href: playUrl(g) }, g.comingSoon ? "Coming soon" : "Play");
+  play.setAttribute("aria-label", g.comingSoon ? `${g.title} is coming soon` : `Play ${g.title}`);
+  if (v === "unsupported" || g.comingSoon) {
     play.setAttribute("aria-disabled", "true");
     play.removeAttribute("href");
   }
   const stats = statsFor(g.id);
   const hint = opts.rows?.find((x) => x.mark === "fail")?.hint ?? opts.rows?.find((x) => x.mark === "warn")?.hint;
-  const note: string[] = [opts.remaining === 0 ? "Installed. Starts in seconds." : `First play downloads ${formatBytes(opts.remaining)}.`];
+  const note: string[] = [
+    g.comingSoon
+      ? "Not playable yet: it still has problems in the browser."
+      : opts.remaining === 0
+        ? "Installed. Starts in seconds."
+        : `First play downloads ${formatBytes(opts.remaining)}.`,
+  ];
   if (stats.playMs > 0)
     note.push(`Played ${formatPlayTime(stats.playMs).toLowerCase()}, last ${formatLastPlayed(stats.lastPlayed).toLowerCase()}.`);
 

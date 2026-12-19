@@ -8,19 +8,24 @@ Play classic Windows PC games in your browser. Open a link, press Play, and the 
 
 ## Games
 
-| Game | Edition | First download |
-| --- | --- | --- |
-| Half-Life: Uplink | Standalone mission (1999) | 268 MB |
-| Max Payne | Demo (2001) | 353 MB |
-| Need for Speed: Hot Pursuit 2 | Demo (2002) | 594 MB |
+Listed from the richest to the simplest. Every game shares the 217 MB Windows runtime, which downloads once; each game then adds its own files.
 
-Each figure includes the 217 MB Windows runtime that every game shares, so a second game downloads less. Installed games start without downloading again.
+| Game | Edition | Own download | Controller |
+| --- | --- | --- | --- |
+| Half-Life: Uplink | Standalone mission (1999) | 51 MB | Yes |
+| Max Payne | Demo (2001) | 136 MB | Yes |
+| Caesar III | Demo (1998) | 18 MB | Mouse game |
+| Outpost 2: Divided Destiny | Pre-release demo (1997) | 29 MB | Mouse game |
+| Norse by Norse West | Demo, first 3 levels (1997) | 8 MB | Yes |
+| Monster Truck Madness | Trial (1996) | 9 MB | Yes |
+| Castle of the Winds | Part One, shareware (1993) | 0.7 MB | Partly |
+| 3-D Ultra Pinball: Creep Night | Demo (1996) | 3 MB | Yes |
+| Full Tilt! Pinball: Space Cadet | Demo (1995) | 1 MB | Yes |
+| Pac-Man | Return of Arcade trial (1995) | 2 MB | Yes |
+| SkiFree | 1.04 (1991) | 24 KB | Yes |
+| Need for Speed: Hot Pursuit 2 | Demo (2002) | Coming soon | |
 
-**Browser:** a recent Chrome, Edge or Brave on a desktop or laptop. Firefox, Safari, phones and private windows are not supported yet.
-
-**Controllers:** Xbox, PlayStation and most other controllers work. Each game has a default layout, and you can change the buttons on its page.
-
-**Saves:** export one game's saves from its page, or back up all of them from the Storage page. Import them on any computer to carry on.
+Installed games start without downloading again.
 
 ## How it works
 
@@ -89,7 +94,7 @@ records/      test notes and decisions from each phase
 
 - wasmr's own code is licensed under the [GNU GPL v2](LICENSE).
 - The Boxedwine engine in `engine/jit/` is GPL v2. See its [README](engine/jit/README.md) for the source.
-- The games, their names, and the box and key art belong to their rights holders (Valve; Remedy Entertainment and Rockstar Games; Electronic Arts). They are not covered by this repository's license. The game files are the freely distributed demo and mission releases published by the Boxedwine project. Each image's source is credited on its game page.
+- The games, their names, and the box and key art belong to their rights holders (Valve, Remedy Entertainment, Rockstar Games, Electronic Arts, Sierra, Interplay, Microsoft, Maxis, Namco, SaadaSoft, Chris Pirih and others). They are not covered by this repository's license. The game files are freely distributed demos, trials, shareware and freeware, as published by the Boxedwine project. Each image's source is credited on its game page.
 - Type: [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) (SIL Open Font License).
 
 If you hold rights to a game listed here and want it removed, open an issue and it will be taken down.

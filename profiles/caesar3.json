@@ -1,0 +1,65 @@
+{
+  "id": "caesar3",
+  "order": 3,
+  "title": "Caesar III",
+  "edition": "Demo",
+  "year": 1998,
+  "genre": "City builder",
+  "developer": "Impressions Games",
+  "tagline": "Build a Roman city and keep its people happy.",
+  "description": "Lay out roads, housing, farms and temples, keep the city fed and its people content, and defend it when trouble comes. A slow-paced game you play with the mouse.",
+  "boxart": {
+    "src": "boxart/caesar3.jpg",
+    "width": 800,
+    "height": 1142,
+    "credit": "Box art: Sierra Studios, 1998 (scan via LaunchBox Games Database)"
+  },
+  "keyart": {
+    "src": "keyart/caesar3.jpg",
+    "width": 1600,
+    "height": 740,
+    "position": "50% 40%",
+    "credit": "Background: background art, filed there as fan art (via LaunchBox Games Database)"
+  },
+  "accent": "#7a5a12",
+  "package": {
+    "file": "c3.zip",
+    "mount": "app",
+    "bytes": 18243448,
+    "sha256": "d610055bdb88accf36a5f7ea34a491d6071d0bc4f88d2e3579cbb582014b33a4",
+    "source": "https://www.boxedwine.org/boxedwine/apps/c3.zip",
+    "version": "1"
+  },
+  "launch": {
+    "program": "c3",
+    "resolution": "800x600",
+    "bpp": 32
+  },
+  "ready": {
+    "after": "Showing Window",
+    "occurrences": 1,
+    "delayMs": 2500
+  },
+  "controls": [
+    [
+      "Mouse",
+      "Build and select"
+    ],
+    [
+      "Right click",
+      "Cancel or close"
+    ],
+    [
+      "Esc",
+      "Menu"
+    ]
+  ],
+  "notes": "Best with a mouse; there is no controller layout.",
+  "requirements": {
+    "cpuScore": 0.4,
+    "memoryGB": 4
+  },
+  "status": "tested",
+  "controller": "none",
+  "mouse": "auto"
+}

@@ -56,7 +56,8 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
     linear-gradient(0deg, rgba(8,9,11,0.98) 6%, rgba(8,9,11,0) 55%);
 }
 .backdrop.dim::after { background: linear-gradient(180deg, rgba(8,9,11,0.55) 0%, rgba(8,9,11,0.92) 45%, var(--bg) 100%); }
-.art-credit { position: fixed; right: var(--pad); bottom: 4.75rem; z-index: 2; font-size: 0.78rem; color: var(--muted); max-width: 22rem; text-align: right; }
+/* Top right, under the masthead: clear of the game rail however many games it holds. */
+.art-credit { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); position: fixed; right: var(--pad); top: 4.9rem; z-index: 2; font-size: 0.78rem; color: var(--muted); max-width: 22rem; text-align: right; }
 .game-page .art-credit { display: none; } /* the Credits panel lists it */
 
 /* ------------------------------------------------------------------ topbar */
@@ -127,7 +128,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 .tile .sub.installed { color: var(--pass); }
 .tile .sub.unsupported { color: var(--fail); }
 .rail-empty { color: var(--muted); padding: 2.5rem 0; max-width: 32rem; }
-.hints { position: absolute; right: var(--pad); bottom: 1.5rem; display: flex; gap: 1.25rem; font-size: 0.88rem; color: var(--muted); }
+.hints { margin: 0 0 0 auto; display: flex; gap: 1.25rem; font-size: 0.88rem; color: var(--muted); }
 .hints span { display: inline-flex; align-items: center; gap: 0.45rem; }
 kbd { display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.75rem; padding: 0 0.45rem; font: 700 0.78rem/1 var(--font); color: var(--bg); background: var(--text); border-radius: 6px; white-space: nowrap; }
 .keys { display: flex; flex-wrap: wrap; gap: 0.6rem 1.25rem; list-style: none; margin: 0; padding: 0; color: var(--muted); font-size: 0.92rem; }
@@ -303,3 +304,7 @@ body.play { overflow: hidden; }
 .pad-table th, .pad-table td { text-align: left; padding: 0.15rem 0.75rem 0.15rem 0; border-bottom: 1px solid var(--line); }
 .pad-table thead th { color: var(--muted); font-weight: 600; }
 .pad-choices { display: inline-flex; gap: 0.75rem; }
+
+/* "Coming soon" games: visible, greyed out, not playable */
+.tile.coming-soon img { filter: grayscale(1) brightness(0.55); }
+.tile .sub.coming-soon { color: var(--muted); font-weight: 600; }

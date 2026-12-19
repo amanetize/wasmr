@@ -87,6 +87,20 @@ const KEYS: Record<string, { key: string; keyCode: number }> = {
   ArrowDown: { key: "ArrowDown", keyCode: 40 },
   ArrowLeft: { key: "ArrowLeft", keyCode: 37 },
   ArrowRight: { key: "ArrowRight", keyCode: 39 },
+  PageUp: { key: "PageUp", keyCode: 33 },
+  PageDown: { key: "PageDown", keyCode: 34 },
+  ShiftRight: { key: "Shift", keyCode: 16 },
+  ControlRight: { key: "Control", keyCode: 17 },
+  Comma: { key: ",", keyCode: 188 },
+  Period: { key: ".", keyCode: 190 },
+  Slash: { key: "/", keyCode: 191 },
+  Backslash: { key: "\\", keyCode: 220 },
+  Semicolon: { key: ";", keyCode: 186 },
+  Quote: { key: "'", keyCode: 222 },
+  BracketLeft: { key: "[", keyCode: 219 },
+  BracketRight: { key: "]", keyCode: 221 },
+  Minus: { key: "-", keyCode: 189 },
+  Equal: { key: "=", keyCode: 187 },
 };
 for (let c = 65; c <= 90; c++) KEYS[`Key${String.fromCharCode(c)}`] = { key: String.fromCharCode(c + 32), keyCode: c };
 for (let d = 0; d <= 9; d++) KEYS[`Digit${d}`] = { key: String(d), keyCode: 48 + d };
@@ -101,7 +115,17 @@ export function keyFor(code: string): Action | null {
 export function actionLabel(a: Action | undefined): string {
   if (!a || a.type === "none") return "Nothing";
   if (a.type === "mouse") return a.button === 0 ? "Left click" : "Right click";
-  const names: Record<string, string> = { Space: "Space", ControlLeft: "Ctrl", ShiftLeft: "Shift", AltLeft: "Alt", Escape: "Esc" };
+  const names: Record<string, string> = {
+    Space: "Space",
+    ControlLeft: "Ctrl",
+    ControlRight: "Right Ctrl",
+    ShiftLeft: "Shift",
+    ShiftRight: "Right Shift",
+    AltLeft: "Alt",
+    Escape: "Esc",
+    PageUp: "Page Up",
+    PageDown: "Page Down",
+  };
   if (names[a.code]) return names[a.code];
   if (a.code.startsWith("Key")) return a.code.slice(3);
   if (a.code.startsWith("Digit")) return a.code.slice(5);

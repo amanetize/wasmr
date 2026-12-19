@@ -6,7 +6,7 @@ import { setBackdrop } from "./feature";
 import { el, formatBytes, formatDuration } from "./format";
 import { firstPad, loadMapping, PadInput } from "./gamepad";
 import { picture } from "./images";
-import { cachedBytes, ensureFiles, registerServiceWorker, useLatestWorker } from "./packages";
+import { cachedBytes, ensureFiles, isCached, registerServiceWorker, useLatestWorker } from "./packages";
 import { sessionTracker } from "./stats";
 
 initErrorReporting("play");
@@ -46,6 +46,8 @@ type StepState = "todo" | "active" | "done" | "error";
 const STEPS = ["Check this computer", "Download Windows runtime", "Download the game", "Start Windows", "Start the game"] as const;
 const STATE_TEXT: Record<StepState, string> = { todo: "", active: "In progress", done: "Done", error: "Failed" };
 const stepState: StepState[] = STEPS.map(() => "todo");
+/** Extra text in a step's state column, e.g. a download's own size or progress. Shown instead of the state word. */
+const stepNote: (string | null)[] = STEPS.map(() => null);
 
 let game: GameProfile;
 // Play time counts only while the game runs: not loading, paused, or in a hidden tab.
@@ -69,7 +71,7 @@ function renderSteps(): void {
         "li",
         { class: `step ${stepState[i]}`, ...(stepState[i] === "active" ? { "aria-current": "step" } : {}) },
         el("span", {}, label),
-        el("span", { class: "state" }, STATE_TEXT[stepState[i]]),
+        el("span", { class: "state" }, stepState[i] !== "error" && stepNote[i] ? stepNote[i] : STATE_TEXT[stepState[i]]),
       ),
     ),
   );
@@ -174,9 +176,9 @@ function prepareEngineDocument(doc: Document): void {
     const locked = !!doc.pointerLockElement;
     playbar.classList.toggle("autohide", locked);
     if (locked) veil.hidden = true;
-    else if (running && !paused && lockWorks)
-      showVeil("Click to keep playing", "The game needs the mouse. Press Esc any time to get it back.");
+    else if (running && !paused && wantsMouse() && Date.now() > expectUnlockUntil) askForMouse();
   });
+  watchGameCursor(doc);
   doc.addEventListener("pointerlockerror", () => {
     // Some embedded browsers refuse mouse capture; don't keep a layer over the game that can never clear.
     lockWorks = false;
@@ -211,11 +213,12 @@ function startEngine(): void {
     if (!doc || doc.readyState === "loading" || !doc.getElementById("output")) return;
     prepareEngineDocument(doc);
 
-    // 1. When the shell has its files ready, tick its mouse-capture option and press its Start.
+    // 1. When the shell has its files ready, press its Start. Its own "capture the mouse on
+    // every click" option stays off: the player captures only when the game asks (see wantsMouse).
     const sb = doc.getElementById("startbtn") as HTMLButtonElement | null;
     if (!clickedStart && sb && sb.style.display !== "none" && !sb.disabled) {
       const lock = doc.getElementById("pointerLock") as HTMLInputElement | null;
-      if (lock) lock.checked = true;
+      if (lock) lock.checked = false;
       sb.click();
       clickedStart = true;
     }
@@ -267,7 +270,10 @@ function reveal(): void {
     loader.hidden = true;
     loader.classList.remove("fade-out");
   }, 400);
-  showVeil("Click to play", "The game takes the mouse while you play. Press Esc to get it back.");
+  showVeil(
+    "Click to play",
+    captureAllowed() ? "When the game needs the mouse, it takes it. Press Esc to get it back." : "Click anywhere to start the sound.",
+  );
   focusGame();
   noteInput();
   // Window-level capture runs inside the player's click, before the engine's own handlers.
@@ -278,20 +284,59 @@ function reveal(): void {
     () => {
       if (!running || paused) return;
       const canvas = engineDoc()?.getElementById("canvas") as HTMLCanvasElement | null;
-      if (canvas && !engineDoc()?.pointerLockElement && lockWorks) {
+      if (canvas && !engineDoc()?.pointerLockElement && wantsMouse()) {
         const r = canvas.requestPointerLock() as unknown as Promise<void> | undefined;
         r?.catch?.(() => {
           lockWorks = false;
           veil.hidden = true;
         });
       }
-      if (!lockWorks) veil.hidden = true;
+      if (!wantsMouse()) veil.hidden = true;
     },
     true,
   );
 }
 
 let lockWorks = true;
+/** Until this time, a lost mouse capture was caused by the player itself (fullscreen), not by the player pressing Esc. */
+let expectUnlockUntil = 0;
+
+/** This game may capture the mouse at all (profile "mouse": "free" turns it off, e.g. keyboard-driven racing). */
+function captureAllowed(): boolean {
+  return lockWorks && game.mouse !== "free";
+}
+
+/**
+ * The game is asking for the mouse: it has hidden its own cursor, which Windows games do for
+ * mouse-look. The engine mirrors the game's cursor on its canvas, "none" when hidden.
+ */
+function wantsMouse(): boolean {
+  const canvas = engineDoc()?.getElementById("canvas") as HTMLCanvasElement | null;
+  return captureAllowed() && !!canvas && canvas.style.cursor === "none";
+}
+
+function askForMouse(): void {
+  showVeil("Click to use the mouse", "The game uses the mouse to look around. Press Esc to get it back.");
+}
+
+/** Follow the game's cursor: capture when it hides it, give the mouse back when it shows it. */
+function watchGameCursor(doc: Document): void {
+  const canvas = doc.getElementById("canvas");
+  if (!canvas) return;
+  new MutationObserver(() => {
+    if (!running || paused) return;
+    if (wantsMouse()) {
+      if (!doc.pointerLockElement) askForMouse();
+    } else {
+      if (doc.pointerLockElement) {
+        expectUnlockUntil = Date.now() + 1000;
+        doc.exitPointerLock();
+      }
+      if ($("capture-title").textContent !== "Click to play") veil.hidden = true;
+    }
+  }).observe(canvas, { attributes: true, attributeFilter: ["style"] });
+}
+
 function showVeil(title: string, sub: string): void {
   $("capture-title").textContent = title;
   $("capture-sub").textContent = sub;
@@ -358,8 +403,7 @@ function resume(): void {
   hideMessage();
   engine()?.Module?.resumeMainLoop?.();
   if (!muted) void audioContext()?.resume();
-  if (lockWorks && !engineDoc()?.pointerLockElement)
-    showVeil("Click to keep playing", "The game needs the mouse. Press Esc any time to get it back.");
+  if (wantsMouse() && !engineDoc()?.pointerLockElement) askForMouse();
   focusGame();
   noteInput();
 }
@@ -460,6 +504,10 @@ $("btn-fullscreen").addEventListener("click", async () => {
 });
 document.addEventListener("fullscreenchange", () => {
   const on = !!document.fullscreenElement;
+  // Switching fullscreen can drop mouse capture; that's not the player pressing Esc, so no prompt.
+  // The next click in the game captures again if the game wants the mouse.
+  expectUnlockUntil = Date.now() + 1500;
+  if (running && $("capture-title").textContent !== "Click to play") veil.hidden = true;
   stage.classList.toggle("is-fullscreen", on);
   $("fullscreen-label").textContent = on ? "Exit fullscreen" : "Fullscreen";
 });
@@ -495,6 +543,15 @@ async function main(): Promise<void> {
     return;
   }
   game = found;
+  if (game.comingSoon) {
+    $("loader-title").textContent = game.title;
+    fail(
+      0,
+      `${game.title} is coming soon`,
+      "It still has problems in the browser, so it can't be played yet. Pick another game in the library.",
+    );
+    return;
+  }
   tracker = sessionTracker(game.id);
   document.title = `${game.title} · wasmr`;
   $("play-title").textContent = game.title;
@@ -519,6 +576,13 @@ async function main(): Promise<void> {
   const canStore = await registerServiceWorker();
   const have = await cachedBytes(files);
   const total = files.reduce((n, f) => n + f.bytes, 0);
+  // Show each download's own size from the start.
+  const [runtimeFile, gameFileSpec] = files;
+  const runtimeStored = await isCached(runtimeFile.url);
+  const gameStored = await isCached(gameFileSpec.url);
+  stepNote[1] = runtimeStored ? "Already installed" : formatBytes(runtimeFile.bytes);
+  stepNote[2] = gameStored ? "Already installed" : formatBytes(gameFileSpec.bytes);
+  renderSteps();
   const info = await checkDevice();
   lastDevice = {
     browser: info.browser,
@@ -553,18 +617,21 @@ async function main(): Promise<void> {
   }
   if (v === "slow") showToast("This computer may run the game slowly.", 5000);
 
-  // 2–3. Downloads
+  // 2–3. Downloads. Each step shows its own size and progress; the line under the bar is the total.
   setStep(1, "active");
   await useLatestWorker();
-  const runtimeBytes = files[0].bytes;
   try {
     await ensureFiles(files, (p) => {
-      const overall = (have + p.loaded) / total;
-      const inGame = p.label === game.title;
+      // p.loaded counts across the files still missing, runtime first.
+      const runtimeDone = runtimeStored ? runtimeFile.bytes : Math.min(p.loaded, runtimeFile.bytes);
+      const gameDone = gameStored ? gameFileSpec.bytes : Math.max(0, p.loaded - (runtimeStored ? 0 : runtimeFile.bytes));
+      const inGame = runtimeDone >= runtimeFile.bytes;
+      if (!runtimeStored) stepNote[1] = inGame ? "Done" : `${formatBytes(runtimeDone)} of ${formatBytes(runtimeFile.bytes)}`;
+      if (!gameStored && inGame) stepNote[2] = `${formatBytes(gameDone)} of ${formatBytes(gameFileSpec.bytes)}`;
       setStep(inGame ? 2 : 1, "active");
-      setBar(overall);
+      setBar((have + p.loaded) / total);
       const left = (p.total - p.loaded) / Math.max(p.bytesPerSecond, 1);
-      detail.textContent = `${formatBytes(have + p.loaded)} of ${formatBytes(total)} · ${formatBytes(p.bytesPerSecond)}/s · about ${formatDuration(left)} left`;
+      detail.textContent = `Total ${formatBytes(have + p.loaded)} of ${formatBytes(total)} · ${formatBytes(p.bytesPerSecond)}/s · about ${formatDuration(left)} left`;
     });
   } catch (e) {
     console.warn("[wasmr] download failed:", e);
@@ -575,7 +642,8 @@ async function main(): Promise<void> {
     );
     return;
   }
-  void runtimeBytes;
+  if (!runtimeStored) stepNote[1] = null;
+  if (!gameStored) stepNote[2] = null;
   setStep(2, "done");
   setBar(1);
   detail.textContent = have === total ? "Installed on this computer." : "Download complete. Kept on this computer for next time.";

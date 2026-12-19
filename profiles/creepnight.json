@@ -1,0 +1,94 @@
+{
+  "id": "creepnight",
+  "order": 8,
+  "title": "3-D Ultra Pinball: Creep Night",
+  "edition": "Demo, 5 minutes",
+  "year": 1996,
+  "genre": "Pinball",
+  "developer": "Dynamix",
+  "tagline": "Haunted-castle pinball with ghosts and ghouls.",
+  "description": "A spooky pinball table with ramps, bumpers and creatures to hit. The demo plays for five minutes.",
+  "boxart": {
+    "src": "boxart/creepnight.jpg",
+    "width": 1000,
+    "height": 997,
+    "credit": "Box art: Sierra On-Line, 1996 (scan via LaunchBox Games Database)"
+  },
+  "keyart": {
+    "src": "keyart/creepnight.jpg",
+    "width": 640,
+    "height": 480,
+    "position": "50% 40%",
+    "credit": "Background: title screen (via LaunchBox Games Database)"
+  },
+  "accent": "#5b2a7a",
+  "package": {
+    "file": "pb2.zip",
+    "mount": "app",
+    "bytes": 3327334,
+    "sha256": "90bcc88573287c475d8792e72d2e00793aa23930574840a3b3c90aade9412151",
+    "source": "https://www.boxedwine.org/boxedwine/apps/pb2.zip",
+    "version": "1"
+  },
+  "launch": {
+    "program": "PB2Demo.exe",
+    "resolution": "800x600",
+    "bpp": 32
+  },
+  "ready": {
+    "after": "Showing Window",
+    "occurrences": 1,
+    "delayMs": 2500
+  },
+  "controls": [
+    [
+      "Ctrl",
+      "Left flipper"
+    ],
+    [
+      "Shift",
+      "Right flipper"
+    ],
+    [
+      "Down arrow",
+      "Plunger"
+    ],
+    [
+      "Space",
+      "Bump the table"
+    ]
+  ],
+  "notes": "The demo stops after five minutes.",
+  "requirements": {
+    "cpuScore": 0.3,
+    "memoryGB": 4
+  },
+  "status": "tested",
+  "controller": "full",
+  "mouse": "free",
+  "autoKeys": [
+    {
+      "after": "Showing Window",
+      "occurrences": 1,
+      "delayMs": 3000,
+      "key": "Enter",
+      "code": "Enter",
+      "keyCode": 13,
+      "why": "Close the game's opening message box"
+    }
+  ],
+  "gamepad": {
+    "buttons": {
+      "LT": "ControlLeft",
+      "LB": "ControlLeft",
+      "RT": "ShiftRight",
+      "RB": "ShiftRight",
+      "A": "ArrowDown",
+      "Down": "ArrowDown",
+      "X": "Space",
+      "Start": "Escape"
+    },
+    "leftStick": "none",
+    "rightStick": "none"
+  }
+}

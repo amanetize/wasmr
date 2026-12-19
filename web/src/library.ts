@@ -26,15 +26,16 @@ const totalBytes = (g: GameProfile) => packageUrls(g).reduce((n, f) => n + f.byt
 const remainingBytes = (g: GameProfile) => totalBytes(g) - (cached.get(g.id) ?? 0);
 const rowsOf = (g: GameProfile) => (device ? rowsFor(device, g, remainingBytes(g)) : null);
 
-/** The owner's choice: recently played first, then the rest by name. */
+/** The owner's choice: from the richest game to the simplest (profile "order"); "coming soon" games last. */
 function ordered(): GameProfile[] {
-  return [...GAMES].sort((a, b) => (statsFor(b.id).lastPlayed ?? 0) - (statsFor(a.id).lastPlayed ?? 0) || a.title.localeCompare(b.title));
+  return [...GAMES].sort((a, b) => Number(!!a.comingSoon) - Number(!!b.comingSoon) || a.order - b.order || a.title.localeCompare(b.title));
 }
 const visible = () => ordered().filter((g) => filter === "all" || installed.has(g.id));
 
 let selected: GameProfile = GAMES.find((g) => g.id === localStorage.getItem("wasmr.selected")) ?? ordered()[0];
 
 function tileState(g: GameProfile): HTMLElement {
+  if (g.comingSoon) return el("span", { class: "sub coming-soon" }, "Coming soon");
   const r = rowsOf(g);
   if (r && verdict(r) === "unsupported") return el("span", { class: "sub unsupported" }, "Not supported here");
   if (remainingBytes(g) === 0) return el("span", { class: "sub installed" }, "Installed");
@@ -66,7 +67,12 @@ function renderTiles(): void {
     ...games.map((g) => {
       const li = el(
         "li",
-        { class: "tile", role: "option", id: `tile-${g.id}`, "aria-selected": String(g.id === selected.id) },
+        {
+          class: g.comingSoon ? "tile coming-soon" : "tile",
+          role: "option",
+          id: `tile-${g.id}`,
+          "aria-selected": String(g.id === selected.id),
+        },
         picture("boxart", g.boxart.src, {
           sizes: "(max-width: 480px) 140px, 184px",
           width: g.boxart.width,
@@ -77,7 +83,9 @@ function renderTiles(): void {
         tileState(g),
       );
       li.addEventListener("click", () => select(g));
-      li.addEventListener("dblclick", () => (location.href = playUrl(g)));
+      li.addEventListener("dblclick", () => {
+        if (!g.comingSoon) location.href = playUrl(g);
+      });
       return li;
     }),
   );
@@ -113,7 +121,7 @@ tiles.addEventListener("keydown", (e) => {
     select(e.key === "Home" ? games[0] : games[games.length - 1]);
   } else if (e.key === "Enter") {
     e.preventDefault();
-    if (rowsOf(selected) && verdict(rowsOf(selected)!) === "unsupported") return;
+    if (selected.comingSoon || (rowsOf(selected) && verdict(rowsOf(selected)!) === "unsupported")) return;
     location.href = playUrl(selected);
   } else if (e.key.toLowerCase() === "i") {
     e.preventDefault();

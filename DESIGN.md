@@ -44,4 +44,4 @@ Research: `records/research-library-features.md`.
   4. Requirements and controls: this game's needs against this computer, the full controls list, and controller support status.
 - **Removing: pick what to remove** (a "Manage" panel). Checkboxes for game files, saves and settings, and the shared Windows runtime. It shows the space freed before confirming. The runtime box warns that every game needs it.
 - **Storage is managed both per game and on a library-wide Storage page.** That page lists every game's size, the total used and the space left, and removes several games at once.
-- **Shelf order: recently played first**, with filters for All and Installed.
+- **Shelf order: richest game first, simplest last** (each profile's `order`; owner's choice, 2026-12-20), with "Coming soon" games at the end and filters for All and Installed.

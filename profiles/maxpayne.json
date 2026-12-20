@@ -20,10 +20,14 @@
     "program": "MaxPayneDemo.exe",
     "args": "-nodialog",
     "resolution": "1024x768",
+    "altResolutions": [
+      "1280x800",
+      "1280x720"
+    ],
     "bpp": 32,
     "setup": [
-      "reg add \"HKCU\\Software\\Remedy Entertainment\\Max Payne Demo\\Video Settings\" /v \"Display Width\" /t REG_DWORD /d 1024 /f",
-      "reg add \"HKCU\\Software\\Remedy Entertainment\\Max Payne Demo\\Video Settings\" /v \"Display Height\" /t REG_DWORD /d 768 /f",
+      "reg add \"HKCU\\Software\\Remedy Entertainment\\Max Payne Demo\\Video Settings\" /v \"Display Width\" /t REG_DWORD /d {width} /f",
+      "reg add \"HKCU\\Software\\Remedy Entertainment\\Max Payne Demo\\Video Settings\" /v \"Display Height\" /t REG_DWORD /d {height} /f",
       "reg add \"HKCU\\Software\\Remedy Entertainment\\Max Payne Demo\\Video Settings\" /v \"Display Bits Per Pixel\" /t REG_DWORD /d 32 /f",
       "reg add \"HKCU\\Software\\Remedy Entertainment\\Max Payne Demo\\Video Settings\" /v Driver /t REG_SZ /d \"NVIDIA GeForce 6800\" /f",
       "reg add \"HKCU\\Software\\Remedy Entertainment\\Max Payne Demo\\Video Settings\" /v \"CPU Driver\" /t REG_DWORD /d 1 /f",
@@ -52,7 +56,7 @@
       "Menu"
     ]
   ],
-  "notes": "Starts at 1024x768 straight into the menu. Menus use the keyboard (arrow keys and Enter) until the mouse is captured.",
+  "notes": "Starts straight into the menu at a resolution of your screen's shape (1024x768, 1280x800 or 1280x720). Menus use the keyboard (arrow keys and Enter) until the mouse is captured.",
   "requirements": {
     "cpuScore": 0.6,
     "memoryGB": 4

@@ -32,8 +32,12 @@
   },
   "launch": {
     "program": "supertuxkart.exe",
-    "args": "--render-driver=directx9 --screensize=1024x768 -N --track=lighthouse --laps=3 --kart=tux --ai=suzanne,wilber,puffy",
+    "args": "--render-driver=directx9 --screensize={width}x{height} -N --track=lighthouse --laps=3 --kart=tux --ai=suzanne,wilber,puffy --disable-particles --disable-animated-characters --shadows=0 --anisotropic=0 --disable-dynamic-lights --disable-hd-textures",
     "resolution": "1024x768",
+    "altResolutions": [
+      "1152x720",
+      "1024x576"
+    ],
     "bpp": 32,
     "scaling": "smooth"
   },

@@ -1,5 +1,6 @@
 import "./styles.css";
-import { engineUrl, findGame, type GameProfile, packageUrls } from "./catalog";
+import { bootEstimate, bootStage, lastStartMs, rememberStart, stageText } from "./boot-progress";
+import { engineUrl, findGame, type GameProfile, packageUrls, pickResolution } from "./catalog";
 import { type CheckRow, checkDevice, limitedBrowserHint, rowsFor, verdict } from "./device";
 import { initErrorReporting, reportProblem } from "./errors";
 import { setBackdrop } from "./feature";
@@ -255,23 +256,44 @@ function startEngine(): void {
     class: "engine",
     title: `${game.title} game screen`,
     allow: "fullscreen; gamepad; autoplay; cross-origin-isolated",
-    src: engineUrl(game),
+    // Fullscreen fills the screen when the game runs at a resolution of the screen's shape.
+    src: engineUrl(game, pickResolution(game, screen.width, screen.height)),
   });
   frameWrap.replaceChildren(frame);
   setStep(3, "active");
-  setBar(null);
-  detail.textContent = "Starting Windows inside the browser.";
+  setBar(0);
   loader.hidden = false;
 
   const t0 = performance.now();
+  const expected = lastStartMs(game.id);
   const autoDone = new Set<number>();
   let clickedStart = false;
   let launched = false;
   let readyAt = 0;
+  let shown = 0;
+  /** Show the start's stage, the bar and the time, from the log so far (null before the engine page has one). */
+  const showProgress = (log: string | null) => {
+    const stage = bootStage(log, readyAt > 0);
+    const elapsed = performance.now() - t0;
+    const { fraction, leftMs } = bootEstimate(stage, elapsed, expected);
+    shown = Math.max(shown, fraction);
+    setBar(shown);
+    if (stage !== "engine" && stage !== "windows" && stepState[4] !== "active") setStep(4, "active");
+    const time = expected
+      ? leftMs == null
+        ? "taking a little longer than last time"
+        : `about ${formatDuration(leftMs / 1000)} left`
+      : "the first start takes a minute or two";
+    detail.textContent = `${stageText(stage, game.title)} · ${formatDuration(elapsed / 1000)} so far, ${time}`;
+  };
+  showProgress(null);
   clearInterval(pollTimer);
   pollTimer = window.setInterval(() => {
     const doc = engineDoc();
-    if (!doc || doc.readyState === "loading" || !doc.getElementById("output")) return;
+    if (!doc || doc.readyState === "loading" || !doc.getElementById("output")) {
+      showProgress(null);
+      return;
+    }
     prepareEngineDocument(doc);
 
     // The shell reads its "Lock/hide mouse pointer" box at launch; ticked, it lets the engine hide the system cursor when the
@@ -291,11 +313,7 @@ function startEngine(): void {
       fail(4, "The game could not start", "Something went wrong while starting the game. Trying again usually helps.");
       return;
     }
-    if (!launched && log.includes("Launching")) {
-      launched = true;
-      setStep(4, "active");
-      detail.textContent = `Starting ${game.title}. The game may show its own loading screen first.`;
-    }
+    if (!launched && log.includes("Launching")) launched = true;
     if (launched) {
       (game.autoKeys ?? []).forEach((k, i) => {
         if (autoDone.has(i)) return;
@@ -309,8 +327,11 @@ function startEngine(): void {
       readyAt = performance.now() + (game.ready.delayMs ?? 1500);
     }
     traceLog(log, t0);
+    showProgress(log);
     if ((readyAt && performance.now() >= readyAt) || performance.now() - t0 > READY_FALLBACK_MS) {
       clearInterval(pollTimer);
+      if (readyAt) rememberStart(game.id, performance.now() - t0);
+      setBar(1);
       reveal();
       watchForCrash(log.length);
     }
@@ -452,7 +473,11 @@ function applyMute(): void {
   void (muted || paused ? ctx.suspend() : ctx.resume());
 }
 
-function pause(reason: "hidden" | "idle"): void {
+/**
+ * Stop the game in the background: the tab has been hidden for a while, or nobody has touched
+ * it for a long time. Nothing is shown; the game carries on when the player comes back.
+ */
+function pause(): void {
   if (!running || paused) return;
   paused = true;
   padInput?.releaseAll();
@@ -460,33 +485,21 @@ function pause(reason: "hidden" | "idle"): void {
   tracker?.stop();
   engine()?.Module?.pauseMainLoop?.();
   applyMute();
-  engineDoc()?.exitPointerLock?.();
-  const idle = reason === "idle";
-  showMessage(
-    idle ? "Still playing?" : "Paused",
-    idle ? "The game is paused to save battery and keep your computer cool." : "The game paused while you were away.",
-    [
-      { label: "Resume", primary: true, onClick: resume },
-      { label: "Back to library", onClick: () => (location.href = "/") },
-    ],
-  );
 }
 
 function resume(): void {
   if (!paused) return;
   paused = false;
-  tracker?.start();
-  hideMessage();
+  if (document.visibilityState === "visible") tracker?.start();
   engine()?.Module?.resumeMainLoop?.();
   applyMute();
   if (game.mouse === "free") idlePointer.start();
-  if (wantsMouse() && !engineDoc()?.pointerLockElement) mouseHint();
-  focusGame();
-  noteInput();
+  lastInput = Date.now();
 }
 
 function noteInput(): void {
   lastInput = Date.now();
+  if (paused && document.visibilityState === "visible") resume();
   // Input in the game is when the engine may first create its audio.
   const ctx = audioContext();
   if (ctx && !quietContexts.has(ctx)) window.setTimeout(applyMute, 0);
@@ -560,19 +573,21 @@ window.addEventListener("gamepaddisconnected", () => {
   if (!firstPad()) showToast("Controller disconnected.", 3000);
 });
 
-// Idle play pauses the game; it is never unloaded.
+// Idle play pauses the game; it is never unloaded. Any key, click or controller press carries on.
 function idleCheck(): void {
-  if (running && !paused && Date.now() - lastInput > IDLE_PAUSE_MS) pause("idle");
+  if (running && !paused && Date.now() - lastInput > IDLE_PAUSE_MS) pause();
 }
 
-// Pause 30 s after the tab is hidden, so quick tab switches don't interrupt play.
+// Pause 30 s after the tab is hidden, so quick tab switches don't interrupt play, and carry on when it is shown again.
 const HIDDEN_PAUSE_MS = 30_000;
 let hiddenTimer = 0;
 document.addEventListener("visibilitychange", () => {
   clearTimeout(hiddenTimer);
-  if (document.visibilityState === "hidden") tracker?.stop();
-  else if (running && !paused) tracker?.start();
-  if (document.visibilityState === "hidden") hiddenTimer = window.setTimeout(() => pause("hidden"), HIDDEN_PAUSE_MS);
+  if (document.visibilityState === "hidden") {
+    tracker?.stop();
+    hiddenTimer = window.setTimeout(pause, HIDDEN_PAUSE_MS);
+  } else if (paused) resume();
+  else if (running) tracker?.start();
 });
 
 $("btn-fullscreen").addEventListener("click", async () => {

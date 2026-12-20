@@ -70,7 +70,7 @@ flowchart LR
 4. The player opens the engine page in a same-origin iframe with the game's launch settings. `guard.js` runs first: it stops the page unless `/play` framed it, drops every setting the player does not send, and checks each setting against a strict pattern ([decision 07](decisions/07-engine-guard.md)).
 5. The engine asks for `boxedwine.zip` and the game file. The service worker answers from Cache Storage. Engine files live in `wasmr-engine-<hash of their content>`, so a new engine build replaces them.
 6. The player watches the engine log for the profile's `ready` line, then lifts the loader. The first press in the game frame starts sound and, if the game hides its cursor, captures the mouse ([decision 21](decisions/21-no-click-to-play.md)).
-7. While the game runs, the engine stores the game's files in IndexedDB, one database per game. The game page exports them as a file and imports them back. The player pauses after 30 s hidden or 5 minutes idle ([decision 08](decisions/08-pause-and-idle.md)), and the controller bridge turns gamepad input into the game's keys.
+7. While the game runs, the engine stores the game's files in IndexedDB, one database per game. The game page exports them as a file and imports them back. The player pauses quietly after 30 s hidden or 5 minutes idle and carries on when the player comes back ([decision 08](decisions/08-pause-and-idle.md)), and the controller bridge turns gamepad input into the game's keys.
 
 ## Profiles
 

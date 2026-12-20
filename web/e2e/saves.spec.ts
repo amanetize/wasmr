@@ -42,7 +42,7 @@ test("saves export from a game page and import back, and restore from a full bac
   test.setTimeout(240_000);
   // Play once so the engine writes its files.
   await page.goto("/play?game=halflife");
-  await expect(page.locator("#capture-veil")).toBeVisible({ timeout: 180_000 });
+  await expect(page.locator("#stage[data-state=running]")).toBeAttached({ timeout: 180_000 });
   await page.waitForTimeout(3000);
   await page.goto("/game?game=halflife");
   const before = await entries(page, DB);

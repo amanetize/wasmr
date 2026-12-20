@@ -232,7 +232,7 @@ body.play { overflow: hidden; }
 .loader { background: var(--bg); overflow: auto; place-items: stretch; padding: 0; }
 .loader .backdrop { position: absolute; }
 .loader .backdrop::after { background: rgba(8,9,11,0.86); } /* text sits over the art here, so darken it evenly */
-.loader.fade-out { opacity: 0; transition: opacity 0.35s ease; }
+.loader.fade-out { opacity: 0; transition: opacity 0.35s ease; pointer-events: none; }
 .loader-inner { position: relative; z-index: 1; display: grid; grid-template-columns: auto minmax(0, 30rem); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: center; padding: clamp(1.5rem, 6vh, 4rem) var(--pad); }
 .loader-box { height: min(52vh, 420px); width: auto; border-radius: var(--r-art); aspect-ratio: var(--ratio); }
 .loader h2 { font-weight: 800; font-size: clamp(2.2rem, 4vw, 3.4rem); line-height: 1; letter-spacing: -0.02em; margin-bottom: 1.5rem; text-wrap: balance; }
@@ -247,9 +247,6 @@ body.play { overflow: hidden; }
 .loader .keys { margin-top: 1.5rem; }
 .loader-device { margin-top: 1rem; font-size: 0.92rem; }
 .loader-device summary { color: var(--muted); min-height: 44px; display: flex; align-items: center; font-weight: 600; }
-.capture-veil { position: absolute; inset: 0; z-index: 3; pointer-events: none; display: grid; place-items: center; background: rgba(8,9,11,0.7); text-align: center; padding: 1.5rem; }
-.capture-veil .title { margin: 0; }
-.capture-veil .sub { color: var(--text); margin-top: 0.6rem; }
 .message { background: rgba(8,9,11,0.88); }
 .message-card { width: min(28rem, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 1.6rem; text-align: center; }
 .message-card h2 { font-weight: 800; font-size: 1.7rem; }

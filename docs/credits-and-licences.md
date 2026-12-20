@@ -47,14 +47,13 @@ The images identify the games. They belong to their publishers, are credited on 
 | SuperTuxKart | made for wasmr, CC BY-SA 3.0 (see above) | track screenshot, CC BY-SA 4.0 (see above) |
 | Max Payne | Gathering of Developers, 2001, scan via MobyGames | Remedy Entertainment / Rockstar Games, Steam library art |
 | Half-Life: Uplink | Sierra Studios, 1998, scan via MobyGames; Uplink shipped as a free demo with no box of its own, so this is the Half-Life box | Valve, Steam library art |
-| Caesar III | Sierra Studios, 1998, scan via LaunchBox Games Database | filed on LaunchBox Games Database as fan art; author and licence unknown |
+| Caesar III | Sierra Studios, 1998, scan via LaunchBox Games Database | the demo's own title screen, Impressions Games and Sierra Studios, 1998, captured in wasmr |
 
 ## Open items
 
 - SuperTuxKart package: the GPL text, a source pointer and third-party notices for the bundled DLLs (OpenAL Soft, Mbed TLS, SDL2, libcurl and others) are not yet inside the zip; the upstream 1.5 source archive is not yet attached next to the binary. Fix: a `wasmr2` package and a new SHA-256 in the profile ([audit 008](audits/008-docs.md), L3).
-- Caesar III key art: source unclear; replace it with a screenshot of the hosted demo or official art with a recorded source ([audit 008](audits/008-docs.md), L5).
 - The three demos: find each demo's original licence text from its original installer and record it here ([audit 008](audits/008-docs.md), L2).
-- `game-files` release: still holds the files of nine removed games (about 431 MB). They should be deleted ([audit 008](audits/008-docs.md), L1).
+- `game-files` release: still holds the files of nine removed games (about 431 MB). They stay there by the maintainer's choice (2026-12-20); no page links to them ([audit 008](audits/008-docs.md), L1).
 - Windows runtime: list its main components with their licences ([audit 008](audits/008-docs.md), L8).
 - Boxedwine source: offer an archive of `c2136e3a` from this repository's releases, next to the binary ([audit 008](audits/008-docs.md), L9).
 - Font: serve the OFL licence text with the font ([audit 008](audits/008-docs.md), L10).

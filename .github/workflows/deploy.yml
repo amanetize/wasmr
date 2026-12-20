@@ -186,7 +186,7 @@ jobs:
   # checks that pages work and games start, save and take controller input there, not speed.
   windows:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     defaults:
       run:
         shell: bash
@@ -235,6 +235,8 @@ jobs:
         env:
           WASMR_SITE: ../deploy
           WASMR_BROWSERS: chrome,msedge
+          # Reading and writing the game files is several times slower here than on Linux.
+          WASMR_SLOW: 4
         run: npx playwright test smoke.spec.ts pages.spec.ts saves.spec.ts gamepad.spec.ts --grep-invert "after Restart"
 
       - name: Keep the test report

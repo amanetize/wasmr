@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { slow } from "./slow";
 
 // A scriptable stand-in for a standard controller: tests set window.__pad.
 async function fakePad(page: Page) {
@@ -48,10 +49,10 @@ async function recordInput(page: Page) {
 }
 
 test("controller buttons and sticks reach the game", async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(slow(180_000));
   await fakePad(page);
   await page.goto("/play?game=halflife");
-  await expect(page.locator("#stage[data-state=running]")).toBeAttached({ timeout: 150_000 });
+  await expect(page.locator("#stage[data-state=running]")).toBeAttached({ timeout: slow(150_000) });
   const frame = await recordInput(page);
   await press(page, 0, true); // A -> Space (jump)
   await page.waitForTimeout(150);
@@ -68,16 +69,16 @@ test("controller buttons and sticks reach the game", async ({ page }) => {
 });
 
 test("the controller still reaches the game after Restart", async ({ page }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(slow(300_000));
   await fakePad(page);
   await page.goto("/play?game=halflife");
-  await expect(page.locator("#stage[data-state=running]")).toBeAttached({ timeout: 150_000 });
+  await expect(page.locator("#stage[data-state=running]")).toBeAttached({ timeout: slow(150_000) });
   await press(page, 0, true);
   await page.waitForTimeout(100);
   await press(page, 0, false);
   await page.getByRole("button", { name: "Restart game" }).click();
   await expect(page.locator("#stage[data-state=running]")).not.toBeAttached();
-  await expect(page.locator("#stage[data-state=running]")).toBeAttached({ timeout: 150_000 });
+  await expect(page.locator("#stage[data-state=running]")).toBeAttached({ timeout: slow(150_000) });
   const frame = await recordInput(page);
   await press(page, 0, true);
   await page.waitForTimeout(150);

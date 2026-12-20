@@ -64,6 +64,8 @@ Still to measure: cold starts with an empty cache, a full race or level with sou
 
 Every pull request and push to `main` also stages the site on a GitHub Windows runner and runs the page, start, save and controller browser tests in Google Chrome and Microsoft Edge (`windows` job in [`deploy.yml`](../.github/workflows/deploy.yml)). The runners have no GPU and draw WebGL in software, so this checks that wasmr works on Windows, not how fast. All speed numbers on this page come from the Mac above.
 
+First full run, 2026-12-20 (commit `27fd645`): 38 test runs in Chrome and Edge, 37 passed, 1 passed on its retry (saves locked while the game runs in another tab), 24.5 minutes. Downloading and storing the game files was several times slower than on Linux, so the tests that start a game wait 4 times longer there (`WASMR_SLOW`).
+
 ## Speed score
 
 The device check runs a short benchmark in a Web Worker and divides its operations per millisecond by `BENCH_REFERENCE_OPS_PER_MS` in `web/src/device.ts`, so the reference machine (Apple M4 Pro in Chrome) scores 1.0, shown as 100. A game's `requirements.cpuScore` is 0.4 for Caesar III, 0.5 for Half-Life: Uplink and 0.6 for Max Payne and SuperTuxKart. A score at or above the requirement passes; from 60% of it, the game "may run slowly"; below that it fails. The thresholds follow the Phase 2 ranking of how hard each game drives the emulator, but how each value was picked is not recorded, and only the reference machine has been measured.

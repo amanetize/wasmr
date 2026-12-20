@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { slow } from "./slow";
 
 const PROFILES = readdirSync("../profiles")
   .filter((n) => n.endsWith(".json"))
@@ -65,7 +66,7 @@ test("storage page shows the empty state on a fresh browser", async ({ page }) =
 test("play page downloads the game and starts Windows", async ({ page }) => {
   await page.goto("/play?game=halflife");
   await expect(page.locator("#loader-title")).toHaveText("Half-Life: Uplink");
-  await expect(page.locator(".step").nth(2)).toHaveClass(/done/, { timeout: 60_000 });
+  await expect(page.locator(".step").nth(2)).toHaveClass(/done/, { timeout: slow(60_000) });
   await expect(page.locator(".step").nth(3)).toHaveClass(/active|done/);
   await expect(page.locator("iframe.engine")).toHaveCount(1);
 });

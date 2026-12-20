@@ -10,8 +10,8 @@ const KEEP = new Set([ENGINE_CACHE, GAMES_CACHE, PIECES_CACHE]);
 // redirected response cannot be used to answer a navigation.
 const OFFLINE_PAGE = "/offline";
 
-// A new version waits until the page asks it to take over (the owner's choice: prompt to reload,
-// never swap code under a running game). The very first install has nothing to replace and activates at once.
+// A new version waits until a page asks it to take over, so code never changes under a running game.
+// The first install has nothing to replace and activates at once.
 self.addEventListener("message", (event) => {
   if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
@@ -20,7 +20,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(ENGINE_CACHE).then((cache) => cache.add(OFFLINE_PAGE)));
 });
 
-// Earlier versions kept games in "wasmr-v1-…" caches: move their game files and pieces over.
+// Move game files and pieces out of legacy "wasmr-v1-…" caches.
 async function adopt(key) {
   const old = await caches.open(key);
   const games = await caches.open(GAMES_CACHE);
@@ -70,7 +70,7 @@ self.addEventListener("fetch", (event) => {
       const hit = await cache.match(url.pathname);
       if (hit) return hit;
       const res = await fetch(req);
-      if (res.ok) cache.put(url.pathname, res.clone());
+      if (res.ok) event.waitUntil(cache.put(url.pathname, res.clone()));
       return res;
     })(),
   );

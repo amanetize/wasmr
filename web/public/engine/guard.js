@@ -1,7 +1,6 @@
 // Runs before any Boxedwine code on the engine page (scripts/stage-site.sh adds it as the
 // page's first script). The upstream shell takes every setting from its own address, so a
-// crafted link could inject markup or load an attacker's program (records/security-audit-001.md,
-// C1 and C2). This guard:
+// crafted link could inject markup or run another program. This guard:
 //   1. stops the page unless it is framed by wasmr's own /play page;
 //   2. keeps only the settings /play sends (web/src/catalog.ts engineUrl), each checked
 //      against a strict pattern, and rewrites the address before the engine reads it;
@@ -47,9 +46,7 @@
   if (!kept.has("p") || kept.has("app") === kept.has("overlay")) halt();
   history.replaceState(null, "", `${location.pathname}?${kept.toString()}`);
 
-  // 3. How the game's picture is stretched to the player's size. The engine draws at the game's own
-  //    resolution; the browser scales it up. "crisp" keeps hard pixel edges (pixel art), the default
-  //    blends them (3D games). Applies to both engine canvases (input and presentation).
+  // scale=crisp keeps hard pixel edges on both engine canvases; the default blends them.
   if (kept.get("scale") === "crisp") {
     const style = document.createElement("style");
     style.textContent = "canvas.emscripten { image-rendering: pixelated; }";

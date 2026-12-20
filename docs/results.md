@@ -64,7 +64,7 @@ Still to measure: cold starts with an empty cache, a full race or level with sou
 
 Every pull request and push to `main` also stages the site on a GitHub Windows runner and runs the page, start, save and controller browser tests in Google Chrome and Microsoft Edge (`windows` job in [`deploy.yml`](../.github/workflows/deploy.yml)). The runners have no GPU and draw WebGL in software, so this checks that wasmr works on Windows, not how fast. All speed numbers on this page come from the Mac above.
 
-First full run, 2026-12-20 (commit `27fd645`): 38 test runs in Chrome and Edge, 37 passed, 1 passed on its retry (saves locked while the game runs in another tab), 24.5 minutes. Downloading and storing the game files was several times slower than on Linux, so the tests that start a game wait 4 times longer there (`WASMR_SLOW`).
+First full run, 2026-12-20 (commit `27fd645`): 38 test runs in Chrome and Edge, 37 passed, 1 passed on its retry (saves locked while the game runs in another tab), 24.5 minutes. Downloading and storing the game files was several times slower than on Linux, so the tests that start a game wait 4 times longer there (`WASMR_SLOW`). A later run on `main` (`12a3ee9`) had one test time out while downloading, and a re-run was needed, so the Windows job no longer holds back a deploy.
 
 ## Speed score
 

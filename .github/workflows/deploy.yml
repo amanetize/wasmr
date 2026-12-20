@@ -9,9 +9,11 @@
 #
 # Three jobs. "build" runs all project code (npm packages, tests, packaging) with no secrets.
 # "windows" stages the same site on a Windows runner and runs browser tests in Chrome and Edge,
-# also with no secrets. "deploy" waits for both, receives only the finished site and the
-# Cloudflare token, and runs nothing but Wrangler, installed from its own lockfile (tools/deploy)
-# without install scripts, so a compromised dev dependency can't reach the token.
+# also with no secrets; it reports on every change but does not hold back a deploy, because the
+# Windows runners are slow and their timing varies. "deploy" waits for "build", receives only
+# the finished site and the Cloudflare token, and runs nothing but Wrangler, installed from its
+# own lockfile (tools/deploy) without install scripts, so a compromised dev dependency can't
+# reach the token.
 # Deploys happen only from main (pushes, or a manual run on main).
 #
 # Actions are pinned to commit SHAs (Dependabot keeps them current).
@@ -248,7 +250,7 @@ jobs:
           retention-days: 7
 
   deploy:
-    needs: [build, windows]
+    needs: build
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20

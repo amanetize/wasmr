@@ -61,7 +61,6 @@ flowchart LR
   scan -->|clean| stage
   stage -->|staged site| deploy
   release -->|game files| windows
-  windows --> deploy
   deploy --> Pages
 ```
 
@@ -89,6 +88,6 @@ One JSON file per game in `profiles/` holds everything game-specific: title and 
 
 1. **build** (no secrets): install with `npm ci --ignore-scripts`; lint, types and unit tests; download each game file from the `game-files` release or its source and check size and SHA-256 ([decision 05](decisions/05-game-files-outside-git.md)); scan the files with ClamAV, inside archives, with fresh signatures (skipped when the same file hashes already have a recorded clean scan; the weekly run always scans); run the browser tests in installed Chrome; stage the site; check Pages' limits and the engine checksums (`scripts/check-deploy.mjs`).
 2. **windows** (no secrets): stage the same site on a Windows runner and run the page, start, save and controller browser tests in installed Chrome and Edge.
-3. **deploy** (`main` only, environment `production`, after both jobs pass): download the staged site, install Wrangler from `tools/deploy` without install scripts, deploy, and delete all but the 3 newest deployments.
+3. **deploy** (`main` only, environment `production`, after the build job passes; the Windows job reports separately and does not hold it back): download the staged site, install Wrangler from `tools/deploy` without install scripts, deploy, and delete all but the 3 newest deployments.
 
 Other workflows: `security.yml` (Semgrep on every push and pull request, TruffleHog over the git history), `zap.yml` (a weekly passive OWASP ZAP scan of the live site), and `game-packages.yml` (builds the trimmed SuperTuxKart package and publishes it to the release from `main`).

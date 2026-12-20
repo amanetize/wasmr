@@ -1,8 +1,8 @@
 # Research
 
-Two pieces of research: the runtime study written on 2026-12-18, before any code, and the library features study of 2026-12-19. Both are kept as written, apart from wording; what happened next is in [results](results.md) and [decisions](decisions/README.md).
+Stage 1 of the [engineering process](process.md): the research done before design. The runtime study came before any code and set the architecture; the library features study set what each game page shows and how a player manages stored files. The choices that followed are in [decisions](decisions/README.md), and the measurements in [results](results.md).
 
-## Runtime study (2026-12-18)
+## Runtime study
 
 ### Goal
 
@@ -10,7 +10,7 @@ Build a website where a visitor opens a game page, clicks Play, and plays an ori
 
 The visitor does not install Wine, launch a desktop application, or manually supply an executable for the hosted games. Game files still download into the browser as part of loading the game.
 
-This is a reusable binary-execution platform. We use the source of the runtime to build Boxedwine; we do not need to compile each game's source code.
+This is a reusable binary-execution platform. The runtime's source is used to build Boxedwine; no game's source code needs compiling.
 
 ### Scope
 
@@ -27,7 +27,7 @@ Modern 64-bit Windows games, native macOS executables, multiplayer, arbitrary in
 
 | Finding | Evidence | Implication |
 | --- | --- | --- |
-| Boxedwine has an existing browser implementation and published game examples. | [Official browser examples](https://boxedwine.org/v/26R1/) | Reproduce upstream before adding our application. |
+| Boxedwine has an existing browser implementation and published game examples. | [Official browser examples](https://boxedwine.org/v/26R1/) | Reproduce upstream before adding wasmr's application. |
 | The latest tagged release found during research was 26R1. | [Releases](https://github.com/danoon2/Boxedwine/releases) | Distinguish release binaries from development features. |
 | The development README describes 26R2 browser JIT and Direct3D support through 9.0c. | [Development README](https://github.com/danoon2/Boxedwine/blob/master/README.md) | Evaluate and pin a development snapshot for the game runtime. |
 | Browser builds and the Wine filesystem must match. Current instructions reference Wine 11 filesystem revision 66. | [Build instructions](https://github.com/danoon2/Boxedwine/blob/master/docs/How-To-Build-Boxedwine.md) | Version the engine and filesystem as one deployment unit. |
@@ -86,7 +86,7 @@ Use OpenArena's existing 32-bit Windows executable unchanged. It provides substa
 - [Official release files](https://sourceforge.net/projects/oarena/files/)
 - [Release notes and licence statement](https://sources.debian.org/src/openarena-088-data/0.8.8-14/readme_088.txt/)
 
-OpenArena's compatibility with our selected Boxedwine browser build is unverified. Confirm the exact executable architecture and dependencies, then test actual gameplay. Hosting packages will retain the required notices and corresponding source information.
+OpenArena's compatibility with the selected Boxedwine browser build is unverified. Confirm the exact executable architecture and dependencies, then test actual gameplay. Hosting packages will retain the required notices and corresponding source information.
 
 #### Runtime reference: upstream examples
 
@@ -172,11 +172,11 @@ Keep custom application code separate from upstream. A runtime change should fol
 
 One URL that starts a substantial original Windows game inside Brave and Chrome, with working controls, audio, and persistent settings/progress where supported by the game.
 
-The next step at the time was Stage A: reproduce the unchanged upstream runtime. The current split between upstream and this project is in [architecture](architecture.md).
+The split between upstream and this project as built is in [architecture](architecture.md).
 
-## Library features study (2026-12-19)
+## Library features study
 
-Date: 2026-12-19. Part of the UI loop. The goal: decide what each game shows and how players manage what the site stores on their computer.
+Goal: decide what each game shows and how players manage what the site stores on their computer.
 
 ### What established platforms do
 
@@ -210,11 +210,11 @@ Some Xbox PC menu names were only confirmed for the console version. Portal "rec
 | Shared Windows runtime (217 MB) | One Cache Storage entry, used by every game | Removing it affects all games |
 | Saves and settings | Already persisted by the engine: IndexedDB database per game, named after its package (`configureBrowserStorage()` in `boxedwine-shell.js`) | Size measurable; deletable per game |
 | Total use and space available | `navigator.storage.estimate()`; `persisted()` shows whether the browser may evict it | The quota is browser-defined |
-| Play time, last played, sessions | Counted by our play screen, only while the game runs and is not paused; stored locally | Never leaves the browser |
+| Play time, last played, sessions | Counted by the play screen, only while the game runs and is not paused; stored locally | Never leaves the browser |
 | Check and repair files | SHA-256 of the stored package against the manifest (Phase 3); re-download on mismatch | Takes a few seconds per 100 MB |
 | Updates | Package and engine version in the profile; "Update available" when it changes | Needs Phase 3 versioning |
 | Cloud saves | Not possible without a server | A later option: export and import files (Phase 4) |
-| Add-ons or DLC | None of our games has them | Not applicable |
+| Add-ons or DLC | None of the games has them | Not applicable |
 
 ### Outcome
 

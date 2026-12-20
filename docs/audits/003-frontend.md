@@ -1,6 +1,6 @@
 # Frontend audit 003
 
-Date: 2026-12-19. The frontend loop of the working method ([how it was built](../how-it-was-built.md)): research, audit, decide, fix, prove.
+Date: 2026-12-19. The frontend loop of the working method ([engineering process](../process.md)): research, audit, decide, fix, prove.
 
 Sources: Lighthouse 12 (mobile emulation, simulated slow 4G and 4× CPU throttling), the build output, code review against the web.dev and Front-End Checklist items in the [plan](../plan.md).
 

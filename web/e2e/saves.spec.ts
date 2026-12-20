@@ -138,6 +138,8 @@ test("saves can't be replaced while the game runs in another tab", async ({ page
   await page.goto("/game?game=halflife");
   await wipe(page, DB);
   await seed(page, DB, 1);
+  // The page reads its saves once on load, which can be before the seed lands; load it again so Export sees them.
+  await page.reload();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export saves" }).click();
   const file = info.outputPath("halflife.wasmrsave");

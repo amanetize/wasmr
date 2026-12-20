@@ -1,6 +1,6 @@
 # Plan
 
-The build plan, by phase, with its status as of 2026-12-20. The research behind it is in [research](research.md), measured results in [results](results.md), and every choice in [decisions](decisions/README.md). Where the work departed from the original plan, the decision record says so.
+Stage 2 of the [engineering process](process.md): the build split into phases, each with a "done when" test, and the checklist used for the website. The research behind it is in [research](research.md), measured results in [results](results.md), and every choice in [decisions](decisions/README.md).
 
 ## Goal
 
@@ -10,16 +10,18 @@ A free, hosted website. Someone opens a shared link, presses Play, and plays an 
 
 | Phase | Done when | Status |
 | --- | --- | --- |
-| 0. Setup | Emscripten works and the pinned source is in place | Done 2026-12-19 |
-| 1. Reproduce upstream | The reference workload runs from a repeatable setup | Done 2026-12-19 in the embedded test browser; manual mouse-capture check passed |
-| 2. Choose games and prove compatibility | Real play reached, not only a menu | Done 2026-12-19: Max Payne and Half-Life reached play; OpenArena parked |
-| 3. Packaging and loading | A game starts from pieces on a local static server; cold, warm and interrupted downloads tested | Done 2026-12-19 ([decision 03](decisions/03-pieces.md)) |
-| 4. Saves and settings | Saves persist and one game's saves never touch another's; export and import work | Done 2026-12-19 |
-| 5. Website | A fresh visitor goes from the page to play without choosing a file | Done 2026-12-19, reworked 2026-12-20 |
+| 0. Setup | Emscripten works and the pinned source is in place | Done |
+| 1. Reproduce upstream | The reference workload runs from a repeatable setup | Done; manual mouse-capture check passed |
+| 2. Choose games and prove compatibility | Real play reached, not only a menu | Done: Max Payne and Half-Life reached play; OpenArena parked |
+| 3. Packaging and loading | A game starts from pieces on a local static server; cold, warm and interrupted downloads tested | Done ([decision 03](decisions/03-pieces.md)) |
+| 4. Saves and settings | Saves persist and one game's saves never touch another's; export and import work | Done |
+| 5. Website | A fresh visitor goes from the page to play without choosing a file | Done |
 | 6. Deploy and share | The public link works as it did locally | Live at https://wasmr.pages.dev |
 | 7. More games | Several games share one runtime with separate saves | Done: four games ([decision 17](decisions/17-catalogue.md)) |
+| 8. Gates and play-testing | Every deploy passes Linux and Windows browser tests; a person play-tests the live site | Done ([decision 27](decisions/27-windows-tests-in-deploy.md), [decision 30](decisions/30-people-decide-and-test.md)) |
+| 9. Audits | Each component and security audited, with every fix proven | Done ([audits](audits/README.md)) |
 
-Plan items that changed during the work:
+Plan items replaced by a decision:
 - Chunks of 25 MiB became pieces of 16 MiB ([decision 03](decisions/03-pieces.md)).
 - "Ship complete games, not trimmed ones" gave way to a trimmed SuperTuxKart ([decision 18](decisions/18-supertuxkart-trim.md)).
 - "Click to play" after boot was removed ([decision 21](decisions/21-no-click-to-play.md)).
@@ -27,7 +29,7 @@ Plan items that changed during the work:
 
 ## Web development checklist
 
-Sources: the [Front-End Checklist](https://github.com/thedaviddias/Front-End-Checklist), the [web.dev PWA checklist](https://web.dev/articles/pwa-checklist) and [MDN PWA best practices](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Best_practices), adapted to this site. Status as of 2026-12-20. Where more than one standard option exists, the choice is recorded in [decisions](decisions/README.md).
+Sources: the [Front-End Checklist](https://github.com/thedaviddias/Front-End-Checklist), the [web.dev PWA checklist](https://web.dev/articles/pwa-checklist) and [MDN PWA best practices](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Best_practices), adapted to this site. Where more than one standard option exists, the choice is recorded in [decisions](decisions/README.md).
 
 **Document head and identity**
 - [x] `lang`, `charset`, viewport, a unique `<title>` per page, meta description
@@ -50,7 +52,7 @@ Sources: the [Front-End Checklist](https://github.com/thedaviddias/Front-End-Che
 - [x] Visible focus rings; the device panel is a native `<dialog>`
 - [x] Text contrast of at least 4.5:1, checked for every game accent by a unit test
 - [x] Reduced motion respected; icon buttons labelled; loading steps announced once each
-- [ ] Lighthouse accessibility re-run after the four-game library (100 on all pages on 2026-12-19)
+- [ ] Lighthouse accessibility re-run on the four-game library (the earlier library scored 100 on all pages)
 
 **Responsive and input**
 - [x] Fluid layout; the hero stacks under 860 px
@@ -61,8 +63,8 @@ Sources: the [Front-End Checklist](https://github.com/thedaviddias/Front-End-Che
 **Performance**
 - [x] Hashed asset names cached for a year; HTML and the service worker revalidate
 - [x] Image sizes set, no layout shift; AVIF with WebP fallback ([decision 12](decisions/12-responsive-images.md))
-- [x] Brotli on HTML, JS, JSON and `.wasm` (engine 4.46 MB to 1.16 MB, 2026-12-19)
-- [ ] Lighthouse performance re-run after the four-game library
+- [x] Brotli on HTML, JS, JSON and `.wasm` (engine 4.46 MB to 1.16 MB)
+- [ ] Lighthouse performance re-run on the four-game library
 
 **Packaging, caching and versioning**
 - [x] Service worker serving engine files and games from Cache Storage; engine cache named by content hash

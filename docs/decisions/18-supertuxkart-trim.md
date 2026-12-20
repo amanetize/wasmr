@@ -1,6 +1,6 @@
 # 18. Trim SuperTuxKart to one track and four karts
 
-Date: 2026-12-20, settings added the same day. Status: in force.
+Date: 2026-12-20. Status: in force. The race itself is solo since [decision 26](26-streaming-buffers.md).
 
 ## Context
 
@@ -15,7 +15,7 @@ The game starts with its lighter graphics settings, set on its command line in t
 ## Options considered
 
 - The full game: about 7 times larger.
-- Fewer rival karts: less work per frame, but a thinner race. Three rivals stayed at first; since [decision 26](26-streaming-buffers.md) the race has no rivals, because each kart on screen adds geometry the game re-sends every frame.
+- Fewer rival karts: less work per frame, but a thinner race. [Decision 26](26-streaming-buffers.md) takes the race to no rivals, because each kart on screen adds geometry the game re-sends every frame.
 
 ## Consequences
 

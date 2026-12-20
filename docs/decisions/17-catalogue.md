@@ -1,15 +1,10 @@
 # 17. The catalogue: four good-looking games, best first
 
-Date: 2026-12-20. Status: in force. Supersedes "ship complete games", the Max Payne first-game pick, and the 12-game library.
+Date: 2026-12-20. Status: in force. Supersedes "ship complete games", the Max Payne first-game pick and the 12-game library.
 
 ## Context
 
-The project's goal is to show that real Windows PC games run in a browser. The catalogue went through four stages:
-
-1. Phase 2 shortlist (2026-12-19): Max Payne demo, Need for Speed: Hot Pursuit 2 demo, Half-Life: Uplink and OpenArena. OpenArena never drew a frame in more than 2 minutes and was parked. Max Payne was picked first for its graphics.
-2. Twelve games (2026-12-20): nine simpler games from Boxedwine's tested demos were added (Caesar III, Outpost 2, Norse by Norse West, Monster Truck Madness, Castle of the Winds, two pinball games, Pac-Man, SkiFree). Age of Empires was tried and failed with a DirectDraw error. Need for Speed never captured the mouse and was greyed out.
-3. SuperTuxKart 1.5 (2025) was added as a recent, open-source 3D game ([18](18-supertuxkart-trim.md)).
-4. Four games (2026-12-20, commit `545a019`): the low-resolution and pixel-art games were removed because they looked dated next to the 3D ones.
+The catalogue exists to show that real Windows PC games run in a browser through wasmr's engine ([29](29-scope.md)). Each game must be legal to host ([19](19-legal-sources-only.md)), run well under emulation, and look good next to the others, because the first screen a visitor sees is the shelf.
 
 ## Decision
 
@@ -17,13 +12,29 @@ Four games, ordered best first by each profile's `order`: SuperTuxKart 1.5, Max 
 
 ## Options considered
 
-- Keep all twelve: more variety, but most of the shelf looked like 1990s pixel art and undersold what the engine can do.
-- Ship complete games only: dropped once SuperTuxKart's full data (690 MB) proved too large for a first play.
+Games tried and rejected, with the reason:
+
+| Game | Reason |
+| --- | --- |
+| OpenArena | Wine loaded and the processor was busy, but no window appeared in more than 2 minutes |
+| Age of Empires | Failed with a DirectDraw error |
+| Need for Speed: Hot Pursuit 2 demo | Ran to its menus but never captured the mouse |
+| Eight simpler games (Outpost 2, Norse by Norse West, Monster Truck Madness, Castle of the Winds, two pinball games, Pac-Man, SkiFree) | Ran, but their low resolution and pixel art undersold the engine next to the 3D games |
+| Luanti and Minetest 0.4 (emulated) | Did not start under the engine |
+| Oolite 1.88 | Loaded fully in 22 s, but the browser rejects its older OpenGL drawing calls, which the engine passes straight through, so the screen stays black |
+| Spider-Man demo | Its licence does not allow hosting, and its download host blocks requests from other sites |
+| GTA 1 and 2, Daggerfall | Free to download, but no licence allows anyone else to host them |
+| Rigs of Rods | Over the 200 MB limit for one game, and its bundled vehicles carry mixed licences |
+
+Other options:
+
+- Keep all twelve working games: more variety, but most of the shelf looked like 1990s pixel art.
+- Ship complete games only: SuperTuxKart's full data (690 MB) is too large for a first play ([18](18-supertuxkart-trim.md)).
 
 ## Consequences
 
-- The engine's emulated speed (600 to 1,650 MIPS measured, roughly a 1999 to 2002 PC) caps the choice at games from about 1999 to 2006, or lighter modern games like trimmed SuperTuxKart.
-- Every hosted game must still meet [19](19-legal-sources-only.md).
+- The engine's emulated speed (about 120 to 1,650 MIPS across the tested machines, roughly a 1999 to 2002 PC) caps the choice at games from about 1999 to 2006, or lighter modern games such as trimmed SuperTuxKart.
+- An OpenGL game that draws in the older style needs a change to the engine's OpenGL layer before it can run.
 
 ## Source
 

@@ -27,7 +27,7 @@ for (const { id, runningWithin } of STARTS)
     expect(await page.evaluate(() => self.crossOriginIsolated)).toBe(true);
     await expect(page.locator("#stage[data-state=running]")).toBeAttached({ timeout: runningWithin });
     await page.waitForTimeout(500); // the loader's fade-out
-    // Nothing sits over the game: the point we click is the game frame itself, and the click reaches the game.
+    // Nothing sits over the game: the clicked point is the game frame itself, and the click reaches the game.
     const box = (await page.locator("iframe.engine").boundingBox())!;
     const x = box.x + box.width / 2;
     const y = box.y + box.height / 2;

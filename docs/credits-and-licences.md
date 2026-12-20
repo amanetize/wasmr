@@ -53,7 +53,7 @@ The images identify the games. They belong to their publishers, are credited on 
 
 - SuperTuxKart package: the GPL text, source links and a list of the bundled libraries are inside `wasmr2`; the upstream 1.5 source archive is not yet attached next to it in the release ([audit 008](audits/008-docs.md), L3).
 - The three demos: find each demo's original licence text from its original installer and record it here ([audit 008](audits/008-docs.md), L2).
-- `game-files` release: still holds the files of nine removed games (about 431 MB). They stay there by the maintainer's choice (2026-12-20); no page links to them ([audit 008](audits/008-docs.md), L1).
+- `game-files` release: still holds the files of nine removed games (about 431 MB). They are kept in the release; no page links to them and no deploy includes them ([audit 008](audits/008-docs.md), L1).
 - Windows runtime: list its main components with their licences ([audit 008](audits/008-docs.md), L8).
 - Boxedwine source: offer an archive of `c2136e3a` from this repository's releases, next to the binary ([audit 008](audits/008-docs.md), L9).
 - Font: serve the OFL licence text with the font ([audit 008](audits/008-docs.md), L10).

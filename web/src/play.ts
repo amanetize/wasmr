@@ -206,6 +206,7 @@ function prepareEngineDocument(doc: Document): void {
     const locked = !!doc.pointerLockElement;
     if (locked) lockFailures = 0;
     playbar.classList.toggle("autohide", locked);
+    hintShown = false;
     if (!locked && running && !paused && wantsMouse() && Date.now() > expectUnlockUntil) mouseHint();
   });
   watchGameCursor(doc);
@@ -246,6 +247,7 @@ function startEngine(): void {
   tracker?.stop();
   lockWorks = true;
   lockFailures = 0;
+  hintShown = false;
   restartBtn.disabled = false;
   clearInterval(crashTimer);
   idlePointer.stop();
@@ -370,6 +372,8 @@ let lockWorks = true;
 let lockFailures = 0;
 /** Until this time, a lost mouse capture was caused by the player itself (fullscreen), not by the player pressing Esc. */
 let expectUnlockUntil = 0;
+/** The mouse hint was shown since the game last had or lost the mouse; cursor changes don't repeat it. */
+let hintShown = false;
 
 /** This game may capture the mouse at all (profile "mouse": "free" turns it off, e.g. keyboard-driven racing). */
 function captureAllowed(): boolean {
@@ -387,6 +391,7 @@ function wantsMouse(): boolean {
 
 /** The game wants the mouse but doesn't have it (e.g. after Esc). A hint, never a layer over the game. */
 function mouseHint(): void {
+  hintShown = true;
   showToast("Click the game to use the mouse. Press Esc to get it back.");
 }
 
@@ -397,7 +402,7 @@ function watchGameCursor(doc: Document): void {
   new MutationObserver(() => {
     if (!running || paused) return;
     if (wantsMouse()) {
-      if (!doc.pointerLockElement) mouseHint();
+      if (!doc.pointerLockElement && !hintShown) mouseHint();
     } else {
       if (doc.pointerLockElement) {
         expectUnlockUntil = Date.now() + 1000;

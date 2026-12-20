@@ -3,7 +3,9 @@
 
 Keeps one track (Around the Lighthouse) and four karts, drops translations, replays, challenges
 and Grand Prix files, deletes textures used only by the removed tracks and karts, keeps the menu
-and race music, and halves every image wider than 512 px. Deterministic: same input, same files.
+and race music, and halves every image wider than 512 px. Adds the GPL text (COPYING) and a
+README-wasmr.txt with the source links and the list of changes, from scripts/supertuxkart/.
+Deterministic: same input, same files.
 
 Usage: trim-supertuxkart.py <extracted installer dir> <output dir>
 Called by scripts/repack-supertuxkart.sh. SuperTuxKart is GPL-3.0 (code) and CC-BY-SA / GPL /
@@ -70,3 +72,6 @@ for sub in ("textures", "tracks", "karts", "library"):
         w = subprocess.run(["identify", "-format", "%w", f + "[0]"], capture_output=True, text=True).stdout.strip()
         if w.isdigit() and int(w) > 512:
             subprocess.run(["mogrify", "-strip", "-define", "png:exclude-chunks=date,time", "-resize", "50%", f], check=True)
+# The licence text and the statement of changes travel with the copy.
+for f in ("COPYING", "README-wasmr.txt"):
+    shutil.copyfile(os.path.join(os.path.dirname(os.path.abspath(__file__)), "supertuxkart", f), os.path.join(dst, f))

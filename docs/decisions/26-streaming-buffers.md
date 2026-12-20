@@ -21,7 +21,7 @@ Wine's Direct3D layer streams each draw's vertices and indices through one share
 ## Consequences
 
 - SuperTuxKart in the same browser and machine, measured over 8 to 12 s of a race: 28 to 31 fps with 50 to 100 frames over 50 ms and stalls up to 290 ms before; 40 to 52 fps with at most 3 frames over 50 ms and no frame over 67 ms after.
-- The change is in the browser's WebGL calls, so it applies to every game and to any engine build. A game that writes at the start of a dynamic buffer it still draws from after a wrap would lose that buffer's older contents; none of the four games does.
+- The change is in the browser's WebGL calls, so it applies to every game and to any engine build. A game that writes at the start of a dynamic buffer it still draws from after a wrap would lose that buffer's older contents. With the change applied in the same browser, Max Payne's menu and tutorial level drew correctly (its Direct3D layer streams the same way), and Half-Life: Uplink and Caesar III never wrapped a buffer.
 
 ## Source
 

@@ -24,6 +24,7 @@ The site's visual direction and the reason for each choice. The UI follows this 
 ## Imagery
 
 - **Key art** behind the selected game: wide promotional art from the publisher, or for SuperTuxKart a screenshot of its track, credited on the game page. Images are never served wider than their source.
+- **Logo**: a stepped "W" in white with a green tick, drawn as rectangles (`web/public/logo.svg`). The white part follows the text colour in the header and turns black on light backgrounds; the favicon switches with the browser's theme. The PNG icons put it on the site's dark background so they read on any tab colour (`scripts/make-icons.py`).
 - **Box art** for the tiles: official retail box scans, or for SuperTuxKart a box made from its logo, credited.
 - Credits and licences for every image are in [credits and licences](credits-and-licences.md).
 

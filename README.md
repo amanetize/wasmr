@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-for-dark.svg" />
+  <img src="docs/images/logo-for-light.svg" alt="wasmr logo" width="120" />
+</picture>
+
 # wasmr
 
 wasmr runs real Windows PC games in the browser. Open a link, press Play, and the game downloads, installs into the browser and starts, with nothing to install on the computer. The games run on the visitor's own machine through [Boxedwine](https://github.com/danoon2/Boxedwine), an x86 emulator compiled to WebAssembly, and [Wine](https://www.winehq.org/).

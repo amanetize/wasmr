@@ -5,6 +5,8 @@ import { el, formatBytes } from "./format";
 import { applyUpdate, onUpdateReady, registerServiceWorker } from "./packages";
 import { othersInstalled, planBytes, type RemovePlan, removeStored, type StorageSummary } from "./storage";
 
+const MARK_TEXT: Record<CheckRow["mark"], string> = { pass: "Pass", warn: "Warning", fail: "Fail", info: "Note" };
+
 export function checkItems(rows: CheckRow[], needs?: Record<string, string>): HTMLElement[] {
   return rows.map((row) =>
     el(
@@ -12,10 +14,10 @@ export function checkItems(rows: CheckRow[], needs?: Record<string, string>): HT
       { class: `check ${row.mark}` },
       el(
         "span",
-        { class: "mark", "aria-label": row.mark },
+        { class: "mark", "aria-hidden": "true" },
         row.mark === "pass" ? "✓" : row.mark === "warn" ? "!" : row.mark === "fail" ? "✕" : "·",
       ),
-      el("span", { class: "check-label" }, row.label),
+      el("span", { class: "check-label" }, el("span", { class: "visually-hidden" }, `${MARK_TEXT[row.mark]}: `), row.label),
       el(
         "span",
         { class: "check-value" },
@@ -27,7 +29,7 @@ export function checkItems(rows: CheckRow[], needs?: Record<string, string>): HT
   );
 }
 
-/** Wire the masthead's "This computer" status and its dialog. `game` picks what to check against. */
+/** Wire the masthead's "This computer" status and its dialog. `gameFor` picks the game to check against. */
 export async function initDeviceStatus(gameFor: () => GameProfile, remaining: (g: GameProfile) => number): Promise<DeviceInfo> {
   const status = document.getElementById("device-status") as HTMLButtonElement;
   const panel = document.getElementById("device-panel") as HTMLDialogElement;

@@ -113,7 +113,7 @@ async function refresh(): Promise<void> {
   await refresh();
 })();
 
-// ------------------------------------------------------------ backup and restore
+// Backup and restore
 $("btn-backup").addEventListener("click", async () => {
   const out = $("backup-result");
   const saved = await exportSaves(GAMES);
@@ -143,7 +143,7 @@ $("restore-file").addEventListener("change", async (e) => {
     if (!ok) return;
     await restoreSaves(saves);
     out.textContent = `Restored saves for ${names}.`;
-    location.reload();
+    await refresh();
   } catch (err) {
     out.textContent = err instanceof SaveFileError ? err.message : "The backup couldn't be restored. Try again.";
   }

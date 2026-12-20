@@ -17,6 +17,11 @@ on:
 permissions:
   contents: read
 
+# bash -eo pipefail: a failing command anywhere in a pipe fails the step.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   supertuxkart:
     runs-on: ubuntu-latest
@@ -45,7 +50,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view game-files --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx "$NAME"; then
+          assets=$(gh release view game-files --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          if grep -qx "$NAME" <<< "$assets"; then
             echo "$NAME is already published; not replacing it."
           else
             gh release upload game-files "$NAME" --repo "$GITHUB_REPOSITORY"

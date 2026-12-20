@@ -29,6 +29,11 @@ on:
 permissions:
   contents: read
 
+# bash -eo pipefail: a failing command anywhere in a pipe fails the step.
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: deploy-${{ github.ref }}
   cancel-in-progress: false
@@ -192,7 +197,8 @@ jobs:
       - name: Create the Pages project on first deploy
         working-directory: tools/deploy
         run: |
-          if ! npx --no-install wrangler pages project list | grep -qw "$PAGES_PROJECT"; then
+          projects=$(npx --no-install wrangler pages project list)
+          if ! grep -qw "$PAGES_PROJECT" <<< "$projects"; then
             npx --no-install wrangler pages project create "$PAGES_PROJECT" --production-branch=main
           fi
 
@@ -212,15 +218,17 @@ jobs:
         run: |
           api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PAGES_PROJECT/deployments"
           auth=(-H "Authorization: Bearer $CLOUDFLARE_API_TOKEN")
-          ids=()
+          rows=()
           for page in $(seq 1 20); do
             batch=$(curl -fsS "${auth[@]}" "$api?per_page=25&page=$page" | jq -r '.result[] | [.created_on, .id] | @tsv')
             [ -z "$batch" ] && break
-            while IFS=$'\t' read -r _ id; do ids+=("$id"); done <<< "$batch"
+            rows+=("$batch")
           done
-          mapfile -t ids < <(for id in "${ids[@]}"; do echo "$id"; done | awk '!seen[$0]++')
-          # The API lists newest first.
+          if [ "${#rows[@]}" -eq 0 ]; then echo "The API listed no deployments."; exit 1; fi
+          # Newest first by creation time, each deployment once.
+          mapfile -t ids < <(printf '%s\n' "${rows[@]}" | sort -r | awk -F'\t' '!seen[$2]++ { print $2 }')
           for id in "${ids[@]:3}"; do
-            curl -fsS -X DELETE "${auth[@]}" "$api/$id?force=true" > /dev/null && echo "deleted $id"
+            curl -fsS -X DELETE "${auth[@]}" "$api/$id?force=true" > /dev/null
+            echo "deleted $id"
           done
-          echo "kept ${#ids[@]} -> $(( ${#ids[@]} < 3 ? ${#ids[@]} : 3 ))"
+          echo "found ${#ids[@]}, kept $(( ${#ids[@]} < 3 ? ${#ids[@]} : 3 ))"

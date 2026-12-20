@@ -161,7 +161,42 @@ if (running) {
   await screenshot("stopped");
 }
 
+/** Files the game wrote (the engine keeps them in IndexedDB): every path, and the text of log files. */
+async function writtenFiles() {
+  return page.evaluate(async () => {
+    const out = { paths: [], logs: [] };
+    for (const { name } of await indexedDB.databases()) {
+      if (!name) continue;
+      const db = await new Promise((ok, no) => {
+        const r = indexedDB.open(name);
+        r.onsuccess = () => ok(r.result);
+        r.onerror = () => no(r.error);
+      });
+      if (!db.objectStoreNames.contains("FILE_DATA")) {
+        db.close();
+        continue;
+      }
+      const store = db.transaction("FILE_DATA", "readonly").objectStore("FILE_DATA");
+      const [keys, values] = await Promise.all(
+        [store.getAllKeys(), store.getAll()].map((r) => new Promise((ok) => (r.onsuccess = () => ok(r.result)))),
+      );
+      keys.forEach((k, i) => {
+        out.paths.push(`${name} ${k}`);
+        const v = values[i];
+        if (/\.log$|\.txt$|stderr|stdout/i.test(String(k)) && v?.contents) {
+          out.logs.push(`--- ${k}\n${new TextDecoder().decode(v.contents).slice(-6000)}`);
+        }
+      });
+      db.close();
+    }
+    return out;
+  });
+}
+
 const log = await engineLog();
+await page.waitForTimeout(5000);
+const files = await writtenFiles().catch((e) => ({ paths: [`not read: ${e.message}`], logs: [] }));
+writeFileSync(join(out, "files.txt"), `${files.paths.join("\n")}\n\n${files.logs.join("\n\n")}`);
 writeFileSync(join(out, "engine.log"), log);
 writeFileSync(join(out, "console.log"), consoleLines.join("\n"));
 writeFileSync(join(out, "timeline.txt"), timeline.join("\n"));
@@ -179,7 +214,9 @@ for (let i = 0, part = 1; i < tail.length; i += 3_800, part++) notice(`${id}: en
 const counts = new Map();
 for (const l of consoleLines) counts.set(l, (counts.get(l) ?? 0) + 1);
 notice(`${id}: browser console`, [...counts].map(([l, n]) => (n > 1 ? `${n}x ${l}` : l)).join("\n").slice(-30_000));
-for (const s of shots.slice(-4)) notice(`${id}: ${s.name}`, s.text);
+for (const s of shots.slice(-2)) notice(`${id}: ${s.name}`, s.text);
+notice(`${id}: files the game wrote`, files.paths.filter((p) => !/\/(windows|users\/[^/]+\/(AppData|Temp))\//i.test(p)).join("\n").slice(-3800));
+notice(`${id}: the game's own logs`, files.logs.join("\n\n").slice(-3800));
 
 await browser.close();
 process.exit(running ? 0 : 1);

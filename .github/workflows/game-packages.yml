@@ -1,0 +1,52 @@
+# Build game packages that wasmr makes itself (instead of taking them as-is from boxedwine.org)
+# and publish them to the "game-files" release, where the deploy workflow downloads them.
+# A profile pins each package's SHA-256, so a package changes only with a reviewed profile change.
+#
+# SuperTuxKart: the official 32-bit Windows installer, trimmed to a small demo
+# (scripts/repack-supertuxkart.sh). An existing release file is never replaced.
+name: Game packages
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/repack-supertuxkart.sh
+      - scripts/trim-supertuxkart.py
+      - .github/workflows/game-packages.yml
+
+permissions:
+  contents: read
+
+jobs:
+  supertuxkart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # upload to the game-files release
+    env:
+      NAME: supertuxkart-1.5-wasmr1.zip
+      INSTALLER: https://github.com/supertuxkart/stk-code/releases/download/1.5/SuperTuxKart-1.5-installer-i686.exe
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q p7zip-full imagemagick zip
+
+      - name: Build
+        run: |
+          curl -fsSL --retry 3 -o installer.exe "$INSTALLER"
+          scripts/repack-supertuxkart.sh installer.exe "$NAME"
+          echo "::notice title=$NAME::sha256 $(sha256sum "$NAME" | cut -d' ' -f1) bytes $(stat -c %s "$NAME")"
+
+      - name: Publish (only if the release doesn't have it yet)
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/heads/showcase')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view game-files --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx "$NAME"; then
+            echo "$NAME is already published; not replacing it."
+          else
+            gh release upload game-files "$NAME" --repo "$GITHUB_REPOSITORY"
+          fi

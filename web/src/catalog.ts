@@ -21,6 +21,8 @@ export interface GameProfile {
     resolution: string;
     bpp: number;
     registry?: string;
+    /** How the picture is stretched to the player's size: "smooth" (default) blends pixels, "crisp" keeps hard edges. */
+    scaling?: "smooth" | "crisp";
   };
   /** When to lift the loader: after the engine log matches `after` this many times, plus a delay. */
   ready: { after: string; occurrences?: number; delayMs?: number };
@@ -34,6 +36,8 @@ export interface GameProfile {
   controller: "none" | "partial" | "full";
   /** Library position: games are listed from the richest (1) to the simplest. */
   order: number;
+  /** Shown first in the library, in its own "Featured" group. */
+  featured?: boolean;
   /** Shown in the library, greyed out, but can't be played yet. */
   comingSoon?: boolean;
   /** "free": never capture the mouse (keyboard-driven games whose cursor hides in play). Default: follow the game. */
@@ -66,6 +70,7 @@ export function engineUrl(game: GameProfile): string {
   q.set("resolution", game.launch.resolution);
   q.set("bpp", String(game.launch.bpp));
   if (game.launch.registry) q.set("registry", game.launch.registry);
+  if (game.launch.scaling) q.set("scale", game.launch.scaling);
   q.set("auto", "false");
   q.set("wine-override", "nomono");
   return `/engine/boxedwine?${q.toString()}`;

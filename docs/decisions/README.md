@@ -1,6 +1,6 @@
 # Decisions
 
-One file per decision: context, the decision, the options considered, the consequences and the source. A decision that replaced an earlier plan says so in its status line. The "Audit 008" column maps each file to the decision list in [audit 008](../audits/008-docs.md), where the sources were first collected.
+One file per deliberate choice: context, the decision, the options considered with what each would affect, the consequences and the source. A decision that replaced an earlier one says so in its status line. The "Audit 008" column maps each file to the decision list in [audit 008](../audits/008-docs.md), where the sources were first collected.
 
 | # | Decision | Date | Audit 008 |
 | --- | --- | --- | --- |
@@ -30,5 +30,9 @@ One file per decision: context, the decision, the options considered, the conseq
 | [24](24-ci-speed-score.md) | Fixed processor score in browser tests | 2026-12-19 | D28 |
 | [25](25-screen-shaped-resolution.md) | Start games at the screen's shape | 2026-12-20 | – |
 | [26](26-streaming-buffers.md) | Fresh memory for streamed graphics buffers; solo SuperTuxKart race | 2026-12-20 | – |
+| [27](27-windows-tests-in-deploy.md) | Windows browser tests gate every deploy, one at a time | 2026-12-20 | – |
+| [28](28-frame-rate-metric.md) | Frame rate counts frames the game drew | 2026-12-20 | – |
+| [29](29-scope.md) | Windows games through wasmr's own engine; no native ports | 2026-12-20 | – |
+| [30](30-people-decide-and-test.md) | People decide and play-test; AI tools build and prove | 2026-12-20 | – |
 
 Where more than one standard option exists, the choice and its reason are recorded here before the code changes.

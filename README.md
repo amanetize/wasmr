@@ -11,6 +11,19 @@ wasmr runs real Windows PC games in the browser. Open a link, press Play, and th
 
 ![The wasmr library with SuperTuxKart selected](docs/images/library.jpg)
 
+## How this was engineered
+
+Built with AI coding tools under a fixed process, applied to each component (UI, frontend, player, backend and hosting, storage and saves, documentation). Each stage leaves an artifact ([engineering process](docs/process.md)):
+
+1. **Research** before design: sources and findings ([research](docs/research.md)).
+2. **Plan in phases**, each with a "done when" test ([plan](docs/plan.md)).
+3. **Decide deliberately:** where more than one option exists, a person chooses after the options and their impact are laid out; each choice is recorded with its reason, including what was rejected ([decisions](docs/decisions/README.md)).
+4. **Build in phases**, in small pull requests ([architecture](docs/architecture.md)).
+5. **Measure the right thing:** dated numbers with their conditions ([results](docs/results.md)).
+6. **Gate every deploy** on unit tests and browser tests in Chrome on Linux and in Chrome and Edge on Windows ([decision 27](docs/decisions/27-windows-tests-in-deploy.md)).
+7. **Play-test by hand** and fix until the games play well ([decision 30](docs/decisions/30-people-decide-and-test.md)).
+8. **Audit each component**, then **audit security** with a separate verifier pass ([audits](docs/audits/README.md)).
+
 ## What runs where
 
 Boxedwine and Wine run the games. Boxedwine provides the x86 emulator and its JIT, which turns x86 code into WebAssembly as the game runs, a small Linux with Wine that runs the Windows program, and the browser bridges for graphics, sound, input and file storage. wasmr uses the engine unchanged (commit `c2136e3a`) and builds everything around it:
@@ -31,32 +44,32 @@ Best first. Every game shares the 217 MB Windows runtime, which downloads once; 
 
 | Game | Edition | Own download | Controller |
 | --- | --- | --- | --- |
-| SuperTuxKart | 1.5 (2025), one track, open source | 95 MB | Yes (tested with a simulated controller) |
+| SuperTuxKart | 1.5 (2025), one track, solo race, open source | 95 MB | Yes (tested with a simulated controller) |
 | Max Payne | Demo (2001), at your screen's shape (1024x768, 1280x800 or 1280x720) | 136 MB | Yes (tested with a simulated controller) |
 | Half-Life: Uplink | Standalone mission (1999), 1024x768 | 52 MB | Yes (tested with a simulated controller) |
 | Caesar III | Demo (1998) | 18 MB | Mouse only |
 
-Nine more games were tried and removed: eight low-resolution or pixel-art games that looked dated next to these four, and Need for Speed: Hot Pursuit 2, which never captured the mouse ([decision 17](docs/decisions/17-catalogue.md)).
+The games tried and rejected, each with its reason, are in [decision 17](docs/decisions/17-catalogue.md).
 
 ## Results
 
 Measured, dated and sourced in [docs/results.md](docs/results.md). A few of them:
 
-- Tests: 87 unit tests and 32 browser tests in 7 files (34 runs, as the security start test runs for two games), on 2026-12-20.
+- Tests: 91 unit tests and 34 browser test runs in 7 files on Linux, plus 38 runs in Chrome and Edge on Windows.
 - A hidden game pauses after 30 s: Max Payne dropped from 105% CPU to 4.7% (2026-12-19).
 - Deployed site: 134 files, 502 MiB, largest file 16 MiB against Pages' 25 MiB limit (deploy run 29, 2026-12-20).
 - Two security audits, each with a separate verifier pass. Audit 001: 8 of 15 candidates confirmed, all fixed. Audit 002: 5 of 20 confirmed, all fixed; two hardening items wait on a repository or Sentry setting ([audits](docs/audits/README.md)).
 
-Runs in Chrome and Edge on Windows, checked in CI on every change. Speed is measured on a Mac only. Per-game warm starts on a low-end Intel Mac in Brave: 37 s (Caesar III) to 118 s (SuperTuxKart), at 20 to 57 frames per second; the full table and what is still to measure are in [results](docs/results.md).
+Runs in Chrome and Edge on Windows, checked in CI on every change. Speed is measured on a Mac only. Per-game warm starts on a low-end Intel Mac in Brave: 37 s (Caesar III) to 118 s (SuperTuxKart). SuperTuxKart's solo race draws about 40 game frames a second there; the other games' frame rates are still to be measured as game frames ([decision 28](docs/decisions/28-frame-rate-metric.md)). The full table is in [results](docs/results.md).
 
 ## Documentation
 
 | Document | What it holds |
 | --- | --- |
 | [Architecture](docs/architecture.md) | Components, data flow, hosting and CI |
-| [How it was built](docs/how-it-was-built.md) | Phases, working method, audit and security method, how AI tools were used and checked, what was dropped |
+| [Engineering process](docs/process.md) | The stages, the audit and security method, how AI tools are used and checked |
 | [Results](docs/results.md) | Every measured number with its date, conditions and source |
-| [Decisions](docs/decisions/README.md) | One record per decision: context, options, consequences |
+| [Decisions](docs/decisions/README.md) | One record per deliberate choice: context, options, reason, consequences |
 | [Audits](docs/audits/README.md) | UI, frontend, backend, security and documentation audits with follow-ups |
 | [Credits and licences](docs/credits-and-licences.md) | Where every hosted file comes from and its terms |
 | [Design](docs/design.md), [plan](docs/plan.md), [research](docs/research.md) | Visual direction, build plan and checklist, research before the build |

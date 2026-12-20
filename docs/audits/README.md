@@ -1,8 +1,8 @@
 # Audits
 
-Every audit of the project, in order. Each one lists its scope, measures before it judges, numbers its findings with file and line evidence, and ends with a follow-up table that records what was fixed and how the fix was proven. The method is described in [how it was built](../how-it-was-built.md).
+Every audit of the project, in order. Each one lists its scope, measures before it judges, numbers its findings with file and line evidence, and ends with a follow-up table that records what was fixed and how the fix was proven. The method is described in [engineering process](../process.md).
 
-File paths inside an audit are as they were at the audited commit. Documents that an audit cites under `records/`, `anti-slop/` or the repository root (`DESIGN.md`, `BUILD-PLAN.md`, `browser-game-runtime-plan.md`) now live under `docs/`. Rule codes such as R-37 refer to the public [antislop rule set](https://github.com/miqdadbadjuber/anti-slop).
+File paths inside an audit are as they were at the audited commit. Documents that an audit cites under `records/`, `anti-slop/` or the repository root (`DESIGN.md`, `BUILD-PLAN.md`, `browser-game-runtime-plan.md`) now live under `docs/`; `docs/how-it-was-built.md` is now [`docs/process.md`](../process.md). Rule codes such as R-37 refer to the public [antislop rule set](https://github.com/miqdadbadjuber/anti-slop).
 
 | Audit | Date | Scope | Findings | Status |
 | --- | --- | --- | --- | --- |

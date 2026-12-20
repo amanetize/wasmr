@@ -43,9 +43,9 @@ Every number here was measured, and each row says when, how and where it is reco
 
 ## Per-game results
 
-Measured on the live site, https://wasmr.pages.dev, on 2026-12-20 at commit `b6b1bf6`, in Brave (Chromium 160) on an Intel Mac with 4 threads. Every game was already installed, so these are warm starts. Warm start is page load to the moment the player shows the game (its "running" state). Frame rate counts the animation frames in which the engine drew, over 8 seconds, at the screen named. Emulated speed is the engine's own MIPS average at that moment.
+Measured on the live site, https://wasmr.pages.dev, on 2026-12-20 at commit `b6b1bf6`, in Brave (Chromium 160) on an Intel Mac with 4 threads. Every game was already installed, so these are warm starts. Warm start is page load to the moment the player shows the game (its "running" state). The frame rate column counts browser animation frames in which the engine drew, over 8 seconds, at the screen named; that is not the game's frame rate ([decision 28](decisions/28-frame-rate-metric.md)), which is in the next section. Emulated speed is the engine's own MIPS average at that moment.
 
-| Game | Own download | First play with runtime | Warm start | Frame rate (screen) | Emulated speed | Result |
+| Game | Own download | First play with runtime | Warm start | Browser frames (screen) | Emulated speed | Result |
 | --- | --- | --- | --- | --- | --- | --- |
 | SuperTuxKart 1.5 | 95 MB | 311 MB | 118 s | 34 fps (race start grid) | about 290 MIPS | Race starts with three AI karts |
 | Max Payne demo | 136 MB | 353 MB | 81 s | 57 fps (main menu) | about 120 to 330 MIPS | Reaches the main menu after its own loading screen |
@@ -54,9 +54,20 @@ Measured on the live site, https://wasmr.pages.dev, on 2026-12-20 at commit `b6b
 
 This machine runs the engine at roughly a fifth of the speed recorded on the Apple M4 Pro reference (600 to 1,650 MIPS in the Phase 2 runs below), so these are low-end numbers.
 
-After the lighter SuperTuxKart settings and the screen-shaped resolution (`b0ebd71`, 2026-12-20, same machine and browser): SuperTuxKart ran at 37 to 38 fps at 1152x720 two minutes into a race, against 30 to 35 fps at 1024x768 before, and Max Payne started at 1280x800.
+### Game frame rate
 
-Correction, 2026-12-20: the frame rates in the table above and in the paragraph before this one count browser frames in which the engine drew, and the engine splits one game frame across several browser frames. Counted as game frames (frames the game cleared and presented), SuperTuxKart ran at about 5 frames a second in a race with four karts. [Decision 26](decisions/26-streaming-buffers.md) records the fix and the move to a solo race; the frame rates of all four games are being measured again as game frames.
+Frames the game cleared and presented per second ([decision 28](decisions/28-frame-rate-metric.md)), counted over 6 to 10 seconds in Brave on the same Intel Mac, 2026-12-20, at 1152x720.
+
+| SuperTuxKart setup | Build | Scene | Game frames per second |
+| --- | --- | --- | --- |
+| Four karts | fresh memory on wrap only (`6c5da7a`) | race start | 5.1 to 5.3 |
+| Four karts | fresh memory before every write (applied in the page) | race start | 8.4 to 9.1 |
+| Solo | fresh memory on wrap only (`6c5da7a`, solo set in the page) | race start | 10.8 to 11 |
+| Solo | fresh memory before every write (applied in the page) | race start | 34.9 to 36.7 |
+| Solo | `5b61d7e` (live) | race start | 43 |
+| Solo | `5b61d7e` (live) | driving | 40 |
+
+With four karts, each game frame sent about 6.8 MB of vertex and index data in about 530 writes, and those writes took about 140 ms of the 190 ms frame. The game frame rates of Max Payne, Half-Life: Uplink and Caesar III have not been measured yet.
 
 The Storage page on the same browser listed 390 MB under "Games no longer in the library", the files left from the nine removed games, which that row lets a visitor remove.
 

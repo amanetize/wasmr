@@ -10,6 +10,14 @@ Licences
 - Game data: several licences, mostly Creative Commons BY-SA. Each folder's licenses.txt
   names the authors and the licence of every file (see data/licenses.txt).
 
+Libraries
+The DLL files next to supertuxkart.exe come unchanged from the official installer. They are
+third-party libraries under their own licences, among them OpenAL Soft (LGPL), SDL2 (zlib),
+libcurl (curl licence), Mbed TLS (Apache-2.0), FreeType, HarfBuzz, libjpeg-turbo, libpng,
+libogg and libvorbis, libvpx, libsamplerate, SQLite, zlib, shaderc and astc-encoder. Their
+source and licence texts are available from each project and from the SuperTuxKart
+dependency sources linked from https://github.com/supertuxkart/stk-code.
+
 Source
 - Game code: https://github.com/supertuxkart/stk-code/tree/1.5
 - Game data: the 1.5 tag of https://github.com/supertuxkart/stk-assets

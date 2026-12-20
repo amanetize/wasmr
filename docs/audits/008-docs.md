@@ -462,4 +462,6 @@ Branch `fix/audit-docs` (from `545a019`). Documentation only; code that links to
 | R10 | Fixed | README and `docs/architecture.md` state what Boxedwine provides and what this repository builds |
 | L2, L6, L7, L11, L12 | Documented | `docs/credits-and-licences.md` records that no redistribution terms were found for the three demos, the art's status, the split between the open-source game and the demos, the Visual C++ runtime DLLs in the Max Payne demo, and the open question on the GPL version |
 | L4 | Documented | Credits page carries the track authors, licence versions and the change notice; the profile and About page still need the same text |
-| L1, L3, L5, L8, L9, L10 | Open | Release asset deletion, the SuperTuxKart `wasmr2` package, Caesar III key art, runtime and engine sources, font licence file: listed under "Open items" in `docs/credits-and-licences.md` |
+| L1 | Decided | The removed games' files stay in the release by the maintainer's choice (2026-12-20); no page links to them |
+| L5 | Fixed | Caesar III key art replaced on 2026-12-20 with the demo's own title screen (Impressions Games and Sierra Studios) |
+| L3, L8, L9, L10 | Open | The SuperTuxKart `wasmr2` package, runtime and engine sources, font licence file: listed under "Open items" in `docs/credits-and-licences.md` |

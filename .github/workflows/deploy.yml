@@ -142,6 +142,8 @@ jobs:
         env:
           # Error reports (off when empty). A DSN is not a secret: it ends up in the page.
           VITE_SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+          # Error reports name the commit they came from.
+          VITE_RELEASE: ${{ github.sha }}
         run: |
           scripts/stage-site.sh deploy
           mv runtime/packages deploy/packages

@@ -9,7 +9,7 @@ const site = process.env.WASMR_SITE;
 
 export default defineConfig({
   testDir: "e2e",
-  timeout: 90_000,
+  timeout: 90_000 * Number(process.env.WASMR_SLOW ?? 1),
   // One retry in CI, so a one-off timing failure does not block a deploy; Playwright still reports the test as flaky.
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",

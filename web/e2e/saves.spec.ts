@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { slow } from "./slow";
 
 const DB = "/root/overlay/web-halflife-v56-r3.zip";
 
@@ -60,10 +61,10 @@ function wipe(page: Page, name: string): Promise<void> {
 }
 
 test("saves export from a game page and import back, and restore from a full backup", async ({ page }, info) => {
-  test.setTimeout(240_000);
+  test.setTimeout(slow(240_000));
   // Play once so the engine writes its files.
   await page.goto("/play?game=halflife");
-  await expect(page.locator("#stage[data-state=running]")).toBeAttached({ timeout: 180_000 });
+  await expect(page.locator("#stage[data-state=running]")).toBeAttached({ timeout: slow(180_000) });
   await page.waitForTimeout(3000);
   await page.goto("/game?game=halflife");
   const before = await entries(page, DB);
@@ -133,7 +134,7 @@ test("a backup with damaged contents is refused and the saves stay as they were"
 });
 
 test("saves can't be replaced while the game runs in another tab", async ({ page, context }, info) => {
-  test.setTimeout(240_000);
+  test.setTimeout(slow(240_000));
   await page.goto("/game?game=halflife");
   await wipe(page, DB);
   await seed(page, DB, 1);
@@ -145,7 +146,7 @@ test("saves can't be replaced while the game runs in another tab", async ({ page
 
   const playing = await context.newPage();
   await playing.goto("/play?game=halflife");
-  await expect(playing.locator(".step").nth(3)).toHaveClass(/active|done/, { timeout: 180_000 });
+  await expect(playing.locator(".step").nth(3)).toHaveClass(/active|done/, { timeout: slow(180_000) });
 
   await page.locator("#import-file").setInputFiles(file);
   await page.getByRole("button", { name: "Replace saves" }).click();

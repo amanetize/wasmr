@@ -14,8 +14,6 @@ function entries(page: Page, name: string): Promise<number> {
     });
     if (!db) return 0;
     try {
-      // The page's storage check can briefly recreate a wiped database with no store in it.
-      if (!db.objectStoreNames.contains("FILE_DATA")) return 0;
       return await new Promise<number>((r) => {
         const q = db.transaction("FILE_DATA").objectStore("FILE_DATA").count();
         q.onsuccess = () => r(q.result);

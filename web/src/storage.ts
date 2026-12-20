@@ -4,6 +4,7 @@
 
 import { GAMES, type GameProfile, gameFile, RUNTIME_FILE, saveDatabases } from "./catalog";
 import { isCached, removeFiles } from "./packages";
+import { openExisting } from "./saves";
 
 export interface GameStorage {
   gameFiles: number; // bytes stored for this game's package (0 if not stored)
@@ -22,47 +23,33 @@ export interface StorageSummary {
 async function databaseBytes(name: string): Promise<{ bytes: number; exists: boolean }> {
   const known = (await indexedDB.databases?.())?.some((d) => d.name === name);
   if (known === false) return { bytes: 0, exists: false };
+  const db = await openExisting(name);
+  if (!db) return { bytes: 0, exists: false };
+  const stores = [...db.objectStoreNames];
+  if (!stores.length) {
+    db.close();
+    return { bytes: 0, exists: true };
+  }
   return new Promise((resolve) => {
-    const req = indexedDB.open(name);
-    let created = false;
-    req.onupgradeneeded = () => {
-      created = true; // it did not exist; don't leave an empty one behind
+    let bytes = 0;
+    const tx = db.transaction(stores, "readonly");
+    for (const s of stores) {
+      const cur = tx.objectStore(s).openCursor();
+      cur.onsuccess = () => {
+        const c = cur.result;
+        if (!c) return;
+        const v = c.value as { contents?: ArrayBufferView } | undefined;
+        bytes += (v?.contents?.byteLength ?? 0) + String(c.key).length;
+        c.continue();
+      };
+    }
+    tx.oncomplete = () => {
+      db.close();
+      resolve({ bytes, exists: true });
     };
-    req.onerror = () => resolve({ bytes: 0, exists: false });
-    req.onsuccess = () => {
-      const db = req.result;
-      if (created) {
-        db.close();
-        indexedDB.deleteDatabase(name);
-        resolve({ bytes: 0, exists: false });
-        return;
-      }
-      let bytes = 0;
-      const stores = [...db.objectStoreNames];
-      if (!stores.length) {
-        db.close();
-        resolve({ bytes: 0, exists: true });
-        return;
-      }
-      const tx = db.transaction(stores, "readonly");
-      for (const s of stores) {
-        const cur = tx.objectStore(s).openCursor();
-        cur.onsuccess = () => {
-          const c = cur.result;
-          if (!c) return;
-          const v = c.value as { contents?: ArrayBufferView } | undefined;
-          bytes += (v?.contents?.byteLength ?? 0) + String(c.key).length;
-          c.continue();
-        };
-      }
-      tx.oncomplete = () => {
-        db.close();
-        resolve({ bytes, exists: true });
-      };
-      tx.onerror = () => {
-        db.close();
-        resolve({ bytes, exists: true });
-      };
+    tx.onerror = () => {
+      db.close();
+      resolve({ bytes, exists: true });
     };
   });
 }

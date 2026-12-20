@@ -63,7 +63,7 @@ function detectGpu(): { webgl2: boolean; gpu: string | null } {
   }
 }
 
-// Score 1.0 is calibrated to an Apple M4 Pro in Chrome (see records/).
+// Score 1.0 is an Apple M4 Pro running Chrome.
 const BENCH_REFERENCE_OPS_PER_MS = 420000;
 const SCORE_KEY = "wasmr.cpuScore";
 const SCORE_TTL_MS = 24 * 3600_000;
@@ -136,7 +136,7 @@ export function rowsFor(info: DeviceInfo, game: GameProfile | null, downloadByte
   if (speed != null && req) speedMark = speed >= req.cpuScore ? "pass" : speed >= req.cpuScore * 0.6 ? "warn" : "fail";
   rows.push({
     label: "Processor speed",
-    // Score 100 = the reference Mac (see BENCH_REFERENCE_OPS_PER_MS); faster machines score higher.
+    // Faster machines score above 100.
     value:
       speed == null
         ? "Unknown"
@@ -183,7 +183,7 @@ export function verdict(rows: CheckRow[]): Verdict {
   return "ready";
 }
 
-// ------------------------------------------------- in-app and private browsers
+// In-app and private browsers
 
 const IN_APP_MARKERS: [RegExp, string][] = [
   [/Instagram/i, "Instagram"],

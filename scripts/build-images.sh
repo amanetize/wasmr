@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Generate responsive AVIF + WebP images from the originals in web/art-src/ (the owner's choice:
-# AVIF with WebP fallback). Output: web/public/img/<kind>/<name>-<width>.{avif,webp}
+# Generate responsive AVIF and WebP images from the originals in web/art-src/.
+# Output: web/public/img/<kind>/<name>-<width>.{avif,webp}
 # Needs macOS sips (AVIF) and cwebp (brew install webp). Re-run after changing an original.
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"

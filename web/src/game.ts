@@ -175,7 +175,7 @@ function start(game: GameProfile): void {
     if (await openManageDialog([game], summary)) await refresh();
   });
 
-  // ------------------------------------------------------------ saves
+  // Saves
   $("btn-export-saves").addEventListener("click", async () => {
     const out = $("saves-result");
     const saved = await exportSaves([game]);
@@ -246,7 +246,7 @@ function start(game: GameProfile): void {
     if (game.notes) $("controller-note").append(" ", game.notes);
   }
 
-  // ------------------------------------------------------------ controller mapping
+  // Controller mapping
   let pad: PadMapping = loadMapping(game);
   let capturing: PadButton | null = null;
 
@@ -287,7 +287,7 @@ function start(game: GameProfile): void {
         const cells = [el("th", { scope: "row" }, BUTTON_LABELS[b]), current, el("td", {}, change)];
         if (capturing === b) {
           const extra = el("span", { class: "pad-choices" });
-          // Esc and Tab can't be captured from the keyboard (they cancel and move focus), so they get buttons.
+          // Esc and Tab cancel and move focus, so they get their own buttons.
           for (const [label, action] of [
             ["Left click", { type: "mouse", button: 0 }],
             ["Right click", { type: "mouse", button: 2 }],

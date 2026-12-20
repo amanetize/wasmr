@@ -1,4 +1,4 @@
-// Responsive art: AVIF with a WebP fallback at several widths (the owner's choice).
+// Responsive art: AVIF with a WebP fallback at several widths.
 // Files come from scripts/build-images.sh: /img/<kind>/<name>-<width>.{avif,webp}
 
 export type ArtKind = "keyart" | "boxart";

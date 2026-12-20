@@ -113,7 +113,7 @@ async function refresh(): Promise<void> {
   await refresh();
 })();
 
-// ------------------------------------------------------------ backup and restore
+// Backup and restore
 $("btn-backup").addEventListener("click", async () => {
   const out = $("backup-result");
   const saved = await exportSaves(GAMES);

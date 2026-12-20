@@ -18,7 +18,8 @@ Every number here was measured, and each row says when, how and where it is reco
 | --- | --- | --- | --- | --- | --- |
 | Tests | Unit tests | 31 passed, 7 files, 0.5 s | 2026-12-20 | `vitest run`, commit `545a019` | [audit 008](audits/008-docs.md) |
 | Tests | Unit tests on the fix branches | 35 (site pages), 55 (player), 46 (backend), each branch alone from `545a019` | 2026-12-20 | `npm run check` | [audits 005](audits/005-site-pages.md), [006](audits/006-player.md), [007](audits/007-backend.md) follow-ups |
-| Tests | Unit tests after the merge | see CI | | | GitHub Actions, Deploy workflow |
+| Tests | Unit tests after the merge | 74 passed | 2026-12-20 | `npm run check`, commit `b6b1bf6` | Deploy workflow run on main |
+| Tests | Browser tests after the merge | 32 in 7 files | 2026-12-20 | installed Google Chrome in CI, commit `b6b1bf6` | Deploy workflow run on main |
 | Tests | Browser tests | 25 in 5 files (1 skips when no game is "coming soon") | 2026-12-20 | `playwright test --list`, commit `545a019` | [audit 008](audits/008-docs.md) |
 | Packages | Windows runtime | 216,597,433 B (217 MB), shared by every game | pinned | SHA-256 in `web/src/runtime.json` | `runtime.json` |
 | Packages | SuperTuxKart | 94,758,766 B (95 MB); 311 MB on first play with the runtime | pinned | trimmed from the 1.5 installer, which carries about 690 MB of game data | `profiles/supertuxkart.json`, commit `767a19e` |
@@ -44,16 +45,20 @@ Every number here was measured, and each row says when, how and where it is reco
 
 ## Per-game results
 
-To be measured on the live site, https://wasmr.pages.dev, in Chrome and Brave, with the browser version, machine, date and commit on every row. Cold start is Play pressed to the first game frame with an empty cache, with download time separate from boot time. Warm start is the same with the game installed. Plays through means one full race or level with sound, mouse capture and saves checked.
+Measured on the live site, https://wasmr.pages.dev, on 2026-12-20 at commit `b6b1bf6`, in Brave (Chromium 160) on an Intel Mac with 4 threads. Every game was already installed, so these are warm starts. Warm start is page load to the moment the player shows the game (its "running" state). Frame rate counts the animation frames in which the engine drew, over 8 seconds, at the screen named. Emulated speed is the engine's own MIPS average at that moment.
 
-| Game | Own download | First play with runtime | Cold start | Warm start | Frame rate | Plays through | Browser | Machine |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| SuperTuxKart 1.5 | 95 MB | 311 MB | | | | | | |
-| Max Payne demo | 136 MB | 353 MB | | | | | | |
-| Half-Life: Uplink | 52 MB | 268 MB | | | | | | |
-| Caesar III demo | 18 MB | 235 MB | | | | | | |
+| Game | Own download | First play with runtime | Warm start | Frame rate (screen) | Emulated speed | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| SuperTuxKart 1.5 | 95 MB | 311 MB | 118 s | 34 fps (race start grid) | about 290 MIPS | Race starts with three AI karts |
+| Max Payne demo | 136 MB | 353 MB | 81 s | 57 fps (main menu) | about 120 to 330 MIPS | Reaches the main menu after its own loading screen |
+| Half-Life: Uplink | 52 MB | 268 MB | 54 s | 44 fps (level intro) | about 280 MIPS | Level starts with the HUD |
+| Caesar III demo | 18 MB | 235 MB | 37 s | 20 fps (title screen) | about 150 MIPS | Title screen shows |
 
-Still to measure, besides the table: CPU and RAM while playing and paused per game; a controller test with a physical pad; a second, slower machine for the speed score; Lighthouse on all four pages after `545a019`.
+This machine runs the engine at roughly a fifth of the speed recorded on the Apple M4 Pro reference (600 to 1,650 MIPS in the Phase 2 runs below), so these are low-end numbers.
+
+The Storage page on the same browser listed 390 MB under "Games no longer in the library", the files left from the nine removed games, which the new row lets a visitor remove.
+
+Still to measure: cold starts with an empty cache, a full race or level with sound, mouse capture and saves checked, the same table in Chrome on a faster machine, CPU and RAM while playing and paused, a physical controller, and Lighthouse on all four pages.
 
 ## Speed score
 

@@ -26,13 +26,9 @@ const press = (page: Page, i: number, down: boolean) =>
     [i, down],
   );
 
-test("controller buttons and sticks reach the game", async ({ page }) => {
-  test.setTimeout(180_000);
-  await fakePad(page);
-  await page.goto("/play?game=halflife");
-  await expect(page.locator("#stage[data-state=running]")).toBeAttached({ timeout: 150_000 });
+/** The engine frame, with a recorder of what the controller sends into the game. */
+async function recordInput(page: Page) {
   const frame = page.frames().find((f) => f.url().includes("/engine/boxedwine"))!;
-  // Record what the controller sends into the game.
   await frame.evaluate(() => {
     const w = window as unknown as { __sent: string[]; Module: Record<string, unknown> };
     w.__sent = [];
@@ -48,6 +44,15 @@ test("controller buttons and sticks reach the game", async ({ page }) => {
       move(dx, dy, r);
     };
   });
+  return frame;
+}
+
+test("controller buttons and sticks reach the game", async ({ page }) => {
+  test.setTimeout(180_000);
+  await fakePad(page);
+  await page.goto("/play?game=halflife");
+  await expect(page.locator("#stage[data-state=running]")).toBeAttached({ timeout: 150_000 });
+  const frame = await recordInput(page);
   await press(page, 0, true); // A -> Space (jump)
   await page.waitForTimeout(150);
   await press(page, 0, false);
@@ -60,6 +65,26 @@ test("controller buttons and sticks reach the game", async ({ page }) => {
   expect(sent).toContain("keyup:Space");
   expect(sent).toContain("keydown:KeyW");
   expect(sent).toContain("look");
+});
+
+test("the controller still reaches the game after Restart", async ({ page }) => {
+  test.setTimeout(300_000);
+  await fakePad(page);
+  await page.goto("/play?game=halflife");
+  await expect(page.locator("#stage[data-state=running]")).toBeAttached({ timeout: 150_000 });
+  await press(page, 0, true);
+  await page.waitForTimeout(100);
+  await press(page, 0, false);
+  await page.getByRole("button", { name: "Restart game" }).click();
+  await expect(page.locator("#stage[data-state=running]")).not.toBeAttached();
+  await expect(page.locator("#stage[data-state=running]")).toBeAttached({ timeout: 150_000 });
+  const frame = await recordInput(page);
+  await press(page, 0, true);
+  await page.waitForTimeout(150);
+  await press(page, 0, false);
+  await page.waitForTimeout(100);
+  const sent = await frame.evaluate(() => (window as unknown as { __sent: string[] }).__sent);
+  expect(sent).toContain("keydown:Space");
 });
 
 test("controller buttons can be remapped on the game page and reset", async ({ page }) => {

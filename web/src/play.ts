@@ -194,6 +194,9 @@ function startEngine(): void {
   running = false;
   delete stage.dataset.state;
   paused = false;
+  // The controller bridge holds the old frame's canvas; the next padTick binds to the new one.
+  padInput?.releaseAll();
+  padInput = null;
   frame?.remove();
   frame = el("iframe", {
     class: "engine",

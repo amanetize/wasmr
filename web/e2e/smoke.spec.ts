@@ -3,7 +3,16 @@ import { expect, test } from "@playwright/test";
 
 const PROFILES = readdirSync("../profiles")
   .filter((n) => n.endsWith(".json"))
-  .map((n) => JSON.parse(readFileSync(`../profiles/${n}`, "utf8")) as { title: string; featured?: boolean });
+  .map(
+    (n) =>
+      JSON.parse(readFileSync(`../profiles/${n}`, "utf8")) as {
+        id: string;
+        title: string;
+        order: number;
+        featured?: boolean;
+        comingSoon?: boolean;
+      },
+  );
 const GAME_COUNT = PROFILES.length;
 
 test("library shows a selected game and its tiles", async ({ page }) => {
@@ -92,13 +101,22 @@ test("about page lists every game's credits, and the sitemap lists every game", 
   for (const id of ["halflife", "maxpayne", "nfshp2"]) expect(sitemap).toContain(`/game?game=${id}`);
 });
 
-test("games are listed richest first, and a coming-soon game can't be played", async ({ page }) => {
+test("games are listed featured first, then best first, and a coming-soon game can't be played", async ({ page }) => {
   await page.goto("/");
   const names = await page.getByRole("option").locator(".name").allTextContents();
-  expect(names[0]).toBe("Half-Life: Uplink");
-  expect(names.at(-2)).toBe("SkiFree");
-  expect(names.at(-1)).toBe("Need for Speed: Hot Pursuit 2");
-  await page.goto("/play?game=nfshp2");
-  await expect(page.getByRole("heading", { name: "Need for Speed: Hot Pursuit 2 is coming soon" })).toBeVisible();
+  const expected = [...PROFILES]
+    .sort(
+      (a, b) =>
+        Number(!!a.comingSoon) - Number(!!b.comingSoon) ||
+        Number(!!b.featured) - Number(!!a.featured) ||
+        a.order - b.order ||
+        a.title.localeCompare(b.title),
+    )
+    .map((p) => p.title);
+  expect(names).toEqual(expected);
+  const soon = PROFILES.find((p) => p.comingSoon);
+  test.skip(!soon, "no coming-soon game in the catalogue");
+  await page.goto(`/play?game=${soon!.id}`);
+  await expect(page.getByRole("heading", { name: `${soon!.title} is coming soon` })).toBeVisible();
   expect(await page.locator("iframe.engine").count()).toBe(0);
 });

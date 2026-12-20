@@ -148,7 +148,7 @@ jobs:
       - name: Download the Windows runtime and split the files into pieces
         env:
           WASMR_MIRROR: https://github.com/${{ github.repository }}/releases/download/game-files/
-        run: node scripts/package.mjs --download --only oolite --cache runtime/downloads --out runtime/packages
+        run: node scripts/package.mjs --download --only oolite,halflife --cache runtime/downloads --out runtime/packages
 
       - name: Stage and serve the site
         run: |
@@ -158,7 +158,9 @@ jobs:
 
       - name: Start the game in Chrome
         working-directory: web
-        run: node tools/trial-game.mjs oolite ../trial --minutes 6 --settle 240 --keys Space,Space,F1 --annotate
+        run: |
+          node tools/trial-game.mjs oolite ../trial --minutes 6 --settle 120 --keys Space,Space,F1 --annotate
+          node tools/trial-game.mjs halflife ../trial-halflife --minutes 4 --settle 60 --annotate
 
       - name: Keep the screenshots and logs
         if: always()

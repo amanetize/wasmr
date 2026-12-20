@@ -13,9 +13,9 @@
 //
 // --prune deletes files in --cache that no catalog item names (games removed from the catalog).
 // --hashes prints "<sha256>  <file>" for every catalog item, sorted, and packages nothing.
-// --only <game id> packages the Windows runtime and that one game.
+// --only <game id>[,<game id>...] packages the Windows runtime and those games only.
 //
-// Usage: node scripts/package.mjs --out <dir> [--cache <dir>] [--download] [--prune] [--only <game id>]
+// Usage: node scripts/package.mjs --out <dir> [--cache <dir>] [--download] [--prune] [--only <ids>]
 //        node scripts/package.mjs --hashes
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream, existsSync } from "node:fs";
@@ -36,17 +36,17 @@ const out = resolve(opt("--out", join(here, "runtime/packages")));
 const cacheDir = resolve(opt("--cache", join(here, "runtime/downloads")));
 const download = args.includes("--download");
 const prune = args.includes("--prune");
-const only = opt("--only", null);
+const only = opt("--only", null)?.split(",");
 if (only && prune) throw new Error("--only and --prune together would delete the other games' downloads");
 
 async function catalog() {
   const items = [JSON.parse(await readFile(join(here, "web/src/runtime.json"), "utf8"))];
   for (const name of (await readdir(join(here, "profiles"))).filter((n) => n.endsWith(".json")).sort()) {
     const p = JSON.parse(await readFile(join(here, "profiles", name), "utf8"));
-    if (only && p.id !== only) continue;
+    if (only && !only.includes(p.id)) continue;
     items.push({ ...p.package, label: p.title });
   }
-  if (only && items.length < 2) throw new Error(`--only ${only}: no profile has that id`);
+  if (only && items.length !== only.length + 1) throw new Error(`--only ${only.join(",")}: not every id has a profile`);
   return items;
 }
 

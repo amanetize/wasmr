@@ -213,7 +213,15 @@ for (let i = 0, part = 1; i < tail.length; i += 3_800, part++) notice(`${id}: en
 // Repeated lines (WebGL warnings) once each, with a count.
 const counts = new Map();
 for (const l of consoleLines) counts.set(l, (counts.get(l) ?? 0) + 1);
-notice(`${id}: browser console`, [...counts].map(([l, n]) => (n > 1 ? `${n}x ${l}` : l)).join("\n").slice(-30_000));
+const noise = /\[WASM JIT batching\]|\[wasmr \+|^\[log\] (setting|Use |File created|Emulator params|\[WASM JIT\] imported)/;
+notice(
+  `${id}: browser console`,
+  [...counts]
+    .filter(([l]) => !noise.test(l))
+    .map(([l, n]) => (n > 1 ? `${n}x ${l}` : l))
+    .join("\n")
+    .slice(-3800),
+);
 for (const s of shots.slice(-2)) notice(`${id}: ${s.name}`, s.text);
 notice(`${id}: files the game wrote`, files.paths.filter((p) => !/\/(windows|users\/[^/]+\/(AppData|Temp))\//i.test(p)).join("\n").slice(-3800));
 notice(`${id}: the game's own logs`, files.logs.join("\n\n").slice(-3800));

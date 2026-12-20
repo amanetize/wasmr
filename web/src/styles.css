@@ -1,5 +1,5 @@
 /*
-  wasmr "Living room" styles (see DESIGN.md).
+  wasmr "Living room" styles (see docs/design.md).
   - The selected game's key art fills the screen; the interface sits on top of it.
   - Bricolage Grotesque for all text.
   - --accent is the selected game's colour: Play, focus ring, active tab, progress. The rest is greyscale.
@@ -143,6 +143,7 @@ kbd { display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.7
 .icon-btn:hover { background: rgba(255,255,255,0.1); }
 .icon-btn:active { background: rgba(255,255,255,0.18); }
 .icon-btn[aria-pressed="true"] { background: rgba(255,255,255,0.14); }
+.icon-btn:disabled { opacity: 0.45; cursor: default; }
 .icon-btn svg { width: 22px; height: 22px; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .checks { list-style: none; margin: 1rem 0 0; padding: 0; }
 .check { display: grid; grid-template-columns: 1.4rem 8.5rem 1fr; gap: 0.15rem 0.6rem; align-items: baseline; padding: 0.6rem 0; border-bottom: 1px solid var(--line); font-size: 0.95rem; }

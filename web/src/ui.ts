@@ -3,6 +3,7 @@ import type { GameProfile } from "./catalog";
 import { type CheckRow, checkDevice, type DeviceInfo, limitedBrowserHint, rowsFor, verdict } from "./device";
 import { el, formatBytes } from "./format";
 import { applyUpdate, onUpdateReady, registerServiceWorker } from "./packages";
+import { gamesPlaying } from "./saves";
 import { othersInstalled, planBytes, type RemovePlan, removeStored, type StorageSummary } from "./storage";
 
 const MARK_TEXT: Record<CheckRow["mark"], string> = { pass: "Pass", warn: "Warning", fail: "Fail", info: "Note" };
@@ -168,10 +169,22 @@ export function openManageDialog(games: GameProfile[], summary: StorageSummary):
     cancel.addEventListener("click", () => close(false));
     dialog.addEventListener("cancel", () => close(false));
     confirm.addEventListener("click", async () => {
+      const p = plan();
+      if (p.saves) {
+        const running = await gamesPlaying(games.map((g) => g.id));
+        if (running.length) {
+          const names = games
+            .filter((g) => running.includes(g.id))
+            .map((g) => g.title)
+            .join(", ");
+          freed.textContent = `Close the tab where ${names} is running, then try again.`;
+          return;
+        }
+      }
       confirm.disabled = true;
       cancel.disabled = true;
       confirm.textContent = "Removing…";
-      await removeStored(plan());
+      await removeStored(p);
       close(true);
     });
     document.body.append(dialog);

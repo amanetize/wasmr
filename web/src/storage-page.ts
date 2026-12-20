@@ -6,7 +6,7 @@ import { el, formatBytes } from "./format";
 import { cachedBytes } from "./packages";
 import { decodeSaveFile, downloadBlob, exportSaves, restoreSaves, SaveFileError } from "./saves";
 import { formatLastPlayed, statsFor } from "./stats";
-import { type StorageSummary, storageSummary } from "./storage";
+import { findLeftovers, type Leftovers, removeLeftovers, type StorageSummary, storageSummary } from "./storage";
 import { confirmDialog, initDeviceStatus, openManageDialog, showBrowserHint, showUpdatePrompt } from "./ui";
 
 initErrorReporting("storage");
@@ -16,12 +16,14 @@ const rowsEl = $("storage-rows");
 const removeSelected = $<HTMLButtonElement>("btn-remove-selected");
 const selected = new Set<string>();
 let summary: StorageSummary | null = null;
+let leftovers: Leftovers | null = null;
 
 function render(): void {
   if (!summary) return;
   const s = summary;
   let ours = s.runtime;
   for (const g of s.games.values()) ours += g.gameFiles + g.saves;
+  ours += leftovers?.bytes ?? 0;
 
   $("usage-line").textContent =
     s.quota != null
@@ -39,7 +41,8 @@ function render(): void {
     const x = s.games.get(g.id)!;
     return x.gameFiles + x.saves > 0;
   });
-  if (!stored.length) {
+  const extra = leftovers?.bytes ? [leftoverRow(leftovers)] : [];
+  if (!stored.length && !extra.length) {
     rowsEl.replaceChildren(
       el(
         "tr",
@@ -48,7 +51,7 @@ function render(): void {
       ),
     );
   } else {
-    rowsEl.replaceChildren(...stored.map((g) => row(g)));
+    rowsEl.replaceChildren(...stored.map((g) => row(g)), ...extra);
   }
   $("runtime-size").textContent = s.runtime ? formatBytes(s.runtime) : "Not downloaded";
   for (const id of [...selected]) if (!stored.some((g) => g.id === id)) selected.delete(id);
@@ -80,6 +83,31 @@ function row(g: GameProfile): HTMLElement {
   );
 }
 
+/** One row for files and saves kept from games that are no longer in the library. */
+function leftoverRow(found: Leftovers): HTMLElement {
+  const remove = el("button", { type: "button", class: "btn-text" }, "Remove");
+  remove.addEventListener("click", async () => {
+    const ok = await confirmDialog(
+      "Remove files from games no longer in the library?",
+      `This frees ${formatBytes(found.bytes)}. These games can't be played here any more, so their files and saves are no longer used.`,
+      "Remove",
+    );
+    if (!ok) return;
+    remove.disabled = true;
+    await removeLeftovers(found);
+    await refresh();
+  });
+  return el(
+    "tr",
+    {},
+    el("td", {}),
+    el("th", { scope: "row" }, "Games no longer in the library"),
+    el("td", { class: "num", colspan: "2" }, formatBytes(found.bytes)),
+    el("td", {}, ""),
+    el("td", {}, remove),
+  );
+}
+
 function updateSelection(): void {
   removeSelected.disabled = selected.size === 0;
   $("selected-count").textContent = selected.size ? `${selected.size} selected` : "";
@@ -95,7 +123,7 @@ removeSelected.addEventListener("click", async () => {
 });
 
 async function refresh(): Promise<void> {
-  summary = await storageSummary();
+  [summary, leftovers] = await Promise.all([storageSummary(), findLeftovers()]);
   render();
 }
 

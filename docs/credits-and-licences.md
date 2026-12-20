@@ -52,7 +52,6 @@ The images identify the games. They belong to their publishers, are credited on 
 ## Open items
 
 - SuperTuxKart package: the GPL text, a source pointer and third-party notices for the bundled DLLs (OpenAL Soft, Mbed TLS, SDL2, libcurl and others) are not yet inside the zip; the upstream 1.5 source archive is not yet attached next to the binary. Fix: a `wasmr2` package and a new SHA-256 in the profile ([audit 008](audits/008-docs.md), L3).
-- SuperTuxKart credits in the profile and on the About page: authors, licence versions and the change notice above still need to match ([audit 008](audits/008-docs.md), L4; [audit 005](audits/005-site-pages.md), W1).
 - Caesar III key art: source unclear; replace it with a screenshot of the hosted demo or official art with a recorded source ([audit 008](audits/008-docs.md), L5).
 - The three demos: find each demo's original licence text from its original installer and record it here ([audit 008](audits/008-docs.md), L2).
 - `game-files` release: still holds the files of nine removed games (about 431 MB). They should be deleted ([audit 008](audits/008-docs.md), L1).

@@ -9,8 +9,6 @@ const PROFILES = readdirSync("../profiles")
         id: string;
         title: string;
         order: number;
-        featured?: boolean;
-        comingSoon?: boolean;
       },
   );
 const GAME_COUNT = PROFILES.length;
@@ -22,16 +20,6 @@ test("library shows a selected game and its tiles", async ({ page }) => {
   await expect(page.getByRole("option")).toHaveCount(GAME_COUNT);
   await expect(page.getByRole("option", { selected: true })).toHaveCount(1);
   await expect(page.getByRole("link", { name: /^Play / })).toBeVisible();
-});
-
-test("featured games come first, under their own label", async ({ page }) => {
-  const featured = PROFILES.filter((p) => p.featured);
-  test.skip(featured.length === 0 || featured.length === GAME_COUNT, "no separate featured group");
-  await page.goto("/");
-  await expect(page.locator(".rail-group").first()).toHaveText("Featured");
-  await expect(page.locator(".rail-group")).toHaveCount(2);
-  const names = await page.getByRole("option").locator(".name").allTextContents();
-  expect(names.slice(0, featured.length).sort()).toEqual(featured.map((p) => p.title).sort());
 });
 
 test("arrow keys move the selection and update the hero", async ({ page }) => {
@@ -101,25 +89,9 @@ test("about page lists every game's credits, and the sitemap lists every game", 
   for (const { id } of PROFILES) expect(sitemap).toContain(`/game?game=${id}`);
 });
 
-test("games are listed featured first, then best first", async ({ page }) => {
+test("games are listed best first", async ({ page }) => {
   await page.goto("/");
   const names = await page.getByRole("option").locator(".name").allTextContents();
-  const expected = [...PROFILES]
-    .sort(
-      (a, b) =>
-        Number(!!a.comingSoon) - Number(!!b.comingSoon) ||
-        Number(!!b.featured) - Number(!!a.featured) ||
-        a.order - b.order ||
-        a.title.localeCompare(b.title),
-    )
-    .map((p) => p.title);
+  const expected = [...PROFILES].sort((a, b) => a.order - b.order || a.title.localeCompare(b.title)).map((p) => p.title);
   expect(names).toEqual(expected);
-});
-
-test("a coming-soon game can't be played", async ({ page }) => {
-  const soon = PROFILES.find((p) => p.comingSoon);
-  test.skip(!soon, "no coming-soon game in the catalogue");
-  await page.goto(`/play?game=${soon!.id}`);
-  await expect(page.getByRole("heading", { name: `${soon!.title} is coming soon` })).toBeVisible();
-  expect(await page.locator("iframe.engine").count()).toBe(0);
 });

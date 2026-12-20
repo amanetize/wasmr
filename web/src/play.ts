@@ -41,6 +41,7 @@ const detail = $("loader-detail");
 const message = $("message");
 const toast = $("toast");
 const muteBtn = $<HTMLButtonElement>("btn-mute");
+const restartBtn = $<HTMLButtonElement>("btn-restart");
 
 type StepState = "todo" | "active" | "done" | "error";
 const STEPS = ["Check this computer", "Download Windows runtime", "Download the game", "Start Windows", "Start the game"] as const;
@@ -195,6 +196,10 @@ function startEngine(): void {
   running = false;
   delete stage.dataset.state;
   paused = false;
+  tracker?.stop();
+  lockWorks = true;
+  lockFailures = 0;
+  restartBtn.disabled = false;
   // The controller bridge holds the old frame's canvas; the next padTick binds to the new one.
   padInput?.releaseAll();
   padInput = null;
@@ -517,7 +522,7 @@ document.addEventListener("fullscreenchange", () => {
   $("fullscreen-label").textContent = on ? "Exit fullscreen" : "Fullscreen";
 });
 
-$("btn-restart").addEventListener("click", () => {
+restartBtn.addEventListener("click", () => {
   hideMessage();
   traced = 0;
   startEngine();

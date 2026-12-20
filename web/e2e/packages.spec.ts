@@ -47,3 +47,12 @@ test("pages show an offline notice when the network is gone", async ({ page, con
   await expect(page.getByRole("heading", { name: "You're offline" })).toBeVisible();
   await context.setOffline(false);
 });
+
+test("Restart waits until there is a game to restart", async ({ page }) => {
+  // Hold every download so the page stays on the download steps.
+  await page.route("**/packages/**", () => {});
+  await page.goto("/play?game=halflife");
+  await expect(page.locator(".step").nth(1)).toHaveClass(/active/, { timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "Restart game" })).toBeDisabled();
+  await expect(page.locator("iframe.engine")).toHaveCount(0);
+});

@@ -5,6 +5,7 @@ import { initErrorReporting, reportProblem } from "./errors";
 import { setBackdrop } from "./feature";
 import { el, formatBytes, formatDuration } from "./format";
 import { firstPad, loadMapping, PadInput } from "./gamepad";
+import { IdlePointer } from "./idle-pointer";
 import { picture } from "./images";
 import { cachedBytes, ensureFiles, isCached, registerServiceWorker, useLatestWorker } from "./packages";
 import { holdPlayLock } from "./saves";
@@ -163,7 +164,14 @@ const ENGINE_CSS = `
   #dropzone { padding: 0 !important; }
   div.emscripten_border { border: 0 !important; }
   canvas.emscripten:focus { outline: none !important; }
+  html.wasmr-idle-pointer, html.wasmr-idle-pointer * { cursor: none !important; }
 `;
+
+/** Games that never capture the mouse hide the pointer while it rests over the game. */
+const idlePointer = new IdlePointer((idle) => {
+  engineDoc()?.documentElement.classList.toggle("wasmr-idle-pointer", idle);
+  frameWrap.style.cursor = idle ? "none" : "";
+});
 
 function prepareEngineDocument(doc: Document): void {
   if (doc.getElementById("wasmr-style")) return;
@@ -180,6 +188,7 @@ function prepareEngineDocument(doc: Document): void {
     win?.addEventListener(type, noteInput, { passive: true, capture: true });
   }
   win?.addEventListener("pointerdown", captureOnClick, true);
+  win?.addEventListener("pointermove", () => idlePointer.moved(), { passive: true, capture: true });
   doc.addEventListener("pointerlockchange", () => {
     const locked = !!doc.pointerLockElement;
     if (locked) lockFailures = 0;
@@ -211,6 +220,7 @@ function watchForCrash(from: number): void {
     running = false;
     padInput?.releaseAll();
     tracker?.stop();
+    idlePointer.stop();
     engineDoc()?.exitPointerLock?.();
     fail(4, "The game stopped", "The game ran into a problem and stopped. Trying again usually helps.");
   }, 2000);
@@ -225,6 +235,7 @@ function startEngine(): void {
   lockFailures = 0;
   restartBtn.disabled = false;
   clearInterval(crashTimer);
+  idlePointer.stop();
   // The controller bridge holds the old frame's canvas; the next padTick binds to the new one.
   padInput?.releaseAll();
   padInput = null;
@@ -315,6 +326,7 @@ function reveal(): void {
   }, 400);
   stage.dataset.state = "running";
   applyMute();
+  if (game.mouse === "free") idlePointer.start();
   showToast(captureAllowed() ? "Click the game to start. Press Esc to get the mouse back." : "Click the game to start the sound.");
   focusGame();
   noteInput();
@@ -436,6 +448,7 @@ function pause(reason: "hidden" | "idle"): void {
   if (!running || paused) return;
   paused = true;
   padInput?.releaseAll();
+  idlePointer.stop();
   tracker?.stop();
   engine()?.Module?.pauseMainLoop?.();
   applyMute();
@@ -458,6 +471,7 @@ function resume(): void {
   hideMessage();
   engine()?.Module?.resumeMainLoop?.();
   applyMute();
+  if (game.mouse === "free") idlePointer.start();
   if (wantsMouse() && !engineDoc()?.pointerLockElement) mouseHint();
   focusGame();
   noteInput();
@@ -585,6 +599,7 @@ muteBtn.addEventListener("click", () => {
 });
 
 for (const type of ["keydown", "mousedown", "mousemove"]) document.addEventListener(type, noteInput, { passive: true });
+frameWrap.addEventListener("pointermove", () => idlePointer.moved(), { passive: true });
 
 // --------------------------------------------------------------------- main
 async function main(): Promise<void> {

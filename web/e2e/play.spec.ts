@@ -26,3 +26,16 @@ test("an engine failure during play shows a message", async ({ page }) => {
   });
   await expect(page.getByRole("dialog", { name: "The game stopped" })).toBeVisible({ timeout: 10_000 });
 });
+
+test("a game played without the mouse hides the pointer while it rests", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto("/play?game=supertuxkart");
+  await expect(page.locator("#stage[data-state=running]")).toBeAttached({ timeout: 200_000 });
+  const frame = page.frames().find((f) => f.url().includes("/engine/boxedwine"))!;
+  const hidden = () => frame.evaluate(() => document.documentElement.classList.contains("wasmr-idle-pointer"));
+  await expect.poll(hidden, { timeout: 5000 }).toBe(true);
+  const box = (await page.locator("iframe.engine").boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.move(box.x + box.width / 2 + 20, box.y + box.height / 2);
+  expect(await hidden()).toBe(false);
+});

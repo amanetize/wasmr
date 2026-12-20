@@ -1,0 +1,23 @@
+name: Removal request
+description: You hold rights to a game, image or file hosted here and want it taken down.
+labels: [removal request]
+body:
+  - type: input
+    id: item
+    attributes:
+      label: What should be removed
+      description: The game, image or file, as named on the site.
+    validations:
+      required: true
+  - type: input
+    id: rights
+    attributes:
+      label: Your connection to it
+      description: For example, the publisher or developer, or acting for them.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Anything else
+      description: Optional. Links or details that help identify the item.

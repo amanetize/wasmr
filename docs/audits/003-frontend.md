@@ -1,8 +1,8 @@
 # Frontend audit 003
 
-Date: 2026-12-19. The frontend loop of the working method (BUILD-PLAN): research, audit, owner decides, fix.
+Date: 2026-12-19. The frontend loop of the working method ([how it was built](../how-it-was-built.md)): research, audit, decide, fix, prove.
 
-Sources: Lighthouse 12 (mobile emulation, simulated slow 4G and 4× CPU throttling), the build output, code review against the web.dev and Front-End Checklist items already in BUILD-PLAN.
+Sources: Lighthouse 12 (mobile emulation, simulated slow 4G and 4× CPU throttling), the build output, code review against the web.dev and Front-End Checklist items in the [plan](../plan.md).
 
 ## Measurements
 
@@ -39,7 +39,7 @@ Accessibility 100, best practices 100, SEO 100 on all three pages; small JavaScr
 
 ## Follow-up: fixes applied (2026-12-19)
 
-The owner's choices: AVIF with WebP fallback; prompt to reload on new versions; Playwright plus Vitest; Biome.
+Decisions: AVIF with WebP fallback; prompt to reload on new versions; Playwright plus Vitest; Biome ([responsive images](../decisions/12-responsive-images.md), [update prompt](../decisions/13-update-prompt.md), [test tools](../decisions/15-test-and-lint-tools.md)).
 
 | # | Status | What changed |
 | --- | --- | --- |

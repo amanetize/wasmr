@@ -1,20 +1,20 @@
 # Security audit 001 (2026-12-19)
 
-**Method:** adapted from Cloudflare's security-audit skill.
+**Method:** a two-pass audit, adapted from Cloudflare's published security-audit method.
 1. Map the attack surface.
 2. Hunt candidates across a coverage ledger.
-3. A separate verifier agent, which did not find them, re-reads every cited line and tries to disprove each one. Local reproductions ran against 127.0.0.1:8080 with real Chrome. The live site got plain GET/HEAD requests only.
+3. A verifier pass, run separately and without the finder's conclusions, re-reads every cited line and tries to disprove each candidate. Local reproductions ran against 127.0.0.1:8080 with real Chrome. The live site got plain GET/HEAD requests only.
 
 Each record is **confirmed**, **needs validation** or **rejected**. Only confirmed records carry a severity. Scope: the website, the engine page as deployed, the service worker, CI/CD and the hosting headers. The upstream Boxedwine C++ and WebAssembly internals are out of scope.
 
-**Context from the article** ("Best GitHub Repositories to Secure AI-Generated Code"): wasmr is a static site with no accounts, uploads or AI features. So the useful layers are:
+**Tool choice:** wasmr is a static site with no accounts, uploads or AI features. So the useful layers are:
 - deterministic code rules (Semgrep, plus CodeQL already on);
 - secret scanning (TruffleHog plus GitHub push protection);
 - a passive live-site scan (OWASP ZAP);
 - malware scanning of the third-party game files (ClamAV);
 - one evidence-based deep audit (this document).
 
-Strix, PyRIT, SkillSpector and BLA don't apply.
+Scanners built for AI features or model prompts (Strix, PyRIT, SkillSpector, BLA) don't apply.
 
 ## Coverage ledger
 
@@ -40,9 +40,9 @@ Strix, PyRIT, SkillSpector and BLA don't apply.
 | C3 | Low | **Engine updates don't reach returning players.** `CACHE_VERSION` is a hand-edited string; the service worker serves engine JS/WASM cache-first | Without a manual bump, old engine code keeps running and security fixes (including C1's) never arrive |
 | C4 | Low | **Every old deployment stays public** at `<hash>.wasmr.pages.dev` | Any engine bug stays reachable through old links. Separate origins, so no access to the main site's storage |
 | C8 | Low | **The deploy token shares a job with all dependency code.** `npm ci`, the tests and the build run before the steps that receive `CLOUDFLARE_API_TOKEN`, and `npx wrangler` resolves transitive dependencies fresh | A compromised dev dependency could plant a fake `npx` via `$GITHUB_PATH` and steal the token. Not demonstrated |
-| C5 | Info | Engine build provenance: CI ships `engine/jit` as committed | Byte-identical to a clean build of upstream c2136e3a on this Mac; reproducibility not tested |
+| C5 | Info | Engine build provenance: CI ships `engine/jit` as committed | Byte-identical to a clean build of upstream c2136e3a on the test machine; reproducibility on another machine not tested |
 | C12 | Info | Pages adds `Access-Control-Allow-Origin: *` to every file | Any site can read the pages and game pieces with `fetch()` (hotlinking) |
-| C14 | Info | `wasmr.stats`/`wasmr.installed` set to valid JSON that isn't an object (e.g. `null`) throws on the library, game and Storage pages | Only the user's own browser can write these |
+| C14 | Info | `wasmr.stats`/`wasmr.installed` set to valid JSON that isn't an object (e.g. `null`) throws on the library, game and Storage pages | Only the visitor's own browser can write these |
 | N1 | Info | The Semgrep scan excludes `engine/jit`, so the C1 class isn't covered | Needs a targeted browser test |
 | N2 | Info | A manual deploy run from *any* branch publishes to production | Anyone with write access could ship an unreviewed branch |
 | N3 | Info | Local server headers differ from production (no CORS header) | Local tests miss production-only header behaviour |
@@ -66,7 +66,7 @@ Strix, PyRIT, SkillSpector and BLA don't apply.
 - **ClamAV** scans the boxedwine.org files, inside their archives, on every deploy. A detection, or a file too large to scan fully, blocks the deploy.
 - All tools are pinned to exact versions (actions by commit SHA, images by digest).
 
-## Fixes (owner's choices: guard script; keep the last 3 deployments)
+## Fixes (decisions: [guard script](../decisions/07-engine-guard.md); [keep the last 3 deployments](../decisions/04-ci-and-deploy.md))
 
 | # | Fix | Proof |
 | --- | --- | --- |

@@ -6,7 +6,7 @@ body:
     id: game
     attributes:
       label: Game
-      options: [Half-Life Uplink, Max Payne, Need for Speed Hot Pursuit 2]
+      options: [SuperTuxKart, Max Payne, "Half-Life: Uplink", Caesar III, Other]
     validations:
       required: true
   - type: textarea

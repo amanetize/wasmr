@@ -133,8 +133,6 @@ export function actionLabel(a: Action | undefined): string {
   return a.key;
 }
 
-// ------------------------------------------------------------ mappings
-
 /** Profile shorthand: "Space", "KeyE", "mouse:left", "mouse:right" or "none". */
 type ShortAction = string;
 export interface ProfileGamepad {
@@ -199,8 +197,6 @@ export function resetMapping(game: GameProfile): void {
   localStorage.removeItem(storeKey(game.id));
 }
 
-// ------------------------------------------------------------ input
-
 export interface PadTarget {
   key(action: Extract<Action, { type: "key" }>, down: boolean): void;
   mouseButton(button: 0 | 2, down: boolean): void;
@@ -214,7 +210,10 @@ const LOOK_DEADZONE = 0.15;
 
 /** Turns gamepad state into key presses and mouse input. Call poll() every frame. */
 export class PadInput {
-  private held = new Set<string>(); // ids of inputs currently held down
+  /** Inputs held down, by id, with the action each one pressed. */
+  private held = new Map<string, Action | undefined>();
+  /** How many held inputs press each key or mouse button. */
+  private holders = new Map<string, number>();
   private carry = { x: 0, y: 0 };
   private last: number | null = null;
 
@@ -235,7 +234,7 @@ export class PadInput {
       const was = this.held.has(`b:${b}`);
       const down = was ? btn.value > RELEASE || btn.pressed : btn.pressed && btn.value >= PRESS - 0.001;
       if (down) active = true;
-      if (down !== was) this.fire(`b:${b}`, this.mapping.buttons[b], down);
+      if (down !== was) this.set(`b:${b}`, this.mapping.buttons[b], down);
     }
 
     // Left stick: four directions as keys.
@@ -254,7 +253,7 @@ export class PadInput {
         const was = this.held.has(id);
         const down = was ? v > RELEASE : v > PRESS;
         if (down) active = true;
-        if (down !== was) this.fire(id, keyFor(code) ?? undefined, down);
+        if (down !== was) this.set(id, keyFor(code) ?? undefined, down);
       }
     }
 
@@ -281,18 +280,27 @@ export class PadInput {
 
   /** Let go of everything (pause, focus loss, controller unplugged). */
   releaseAll(): void {
-    for (const id of [...this.held]) {
-      const [kind, name] = id.split(":") as ["b" | "s", string];
-      this.fire(id, kind === "b" ? this.mapping.buttons[name as PadButton] : (keyFor(name) ?? undefined), false);
-    }
+    for (const id of [...this.held.keys()]) this.set(id, undefined, false);
     this.carry = { x: 0, y: 0 };
     this.last = null;
   }
 
-  private fire(id: string, action: Action | undefined, down: boolean): void {
-    if (down) this.held.add(id);
-    else this.held.delete(id);
+  /**
+   * Hold or let go of one input. Several inputs can press the same key (a trigger, the D-pad
+   * and the stick in a racing game), so the key goes down with the first and up with the last.
+   */
+  private set(id: string, action: Action | undefined, down: boolean): void {
+    if (down) this.held.set(id, action);
+    else {
+      action = this.held.get(id);
+      this.held.delete(id);
+    }
     if (!action || action.type === "none") return;
+    const slot = action.type === "key" ? `k:${action.code}` : `m:${action.button}`;
+    const count = (this.holders.get(slot) ?? 0) + (down ? 1 : -1);
+    if (count > 0) this.holders.set(slot, count);
+    else this.holders.delete(slot);
+    if (down ? count !== 1 : count !== 0) return;
     if (action.type === "key") this.target.key(action, down);
     else this.target.mouseButton(action.button, down);
   }

@@ -3,6 +3,7 @@ import { GAMES } from "./catalog";
 import { defaultMapping, loadMapping, PadInput, type PadTarget } from "./gamepad";
 
 const hl = GAMES.find((g) => g.id === "halflife")!;
+const stk = GAMES.find((g) => g.id === "supertuxkart")!;
 
 function pad(pressed: number[] = [], axes = [0, 0, 0, 0], values: Record<number, number> = {}) {
   return {
@@ -64,6 +65,26 @@ describe("PadInput", () => {
     log.length = 0;
     input.releaseAll();
     expect(log.sort()).toEqual(["up KeyW", "up Space", "up mouse0"]);
+  });
+  it("holds a key while any input mapped to it is held", () => {
+    const { log, target } = recorder();
+    const input = new PadInput(target, defaultMapping(stk)); // RT, D-pad up and stick up all press ArrowUp
+    input.poll(pad([], undefined, { 7: 1 }), 0);
+    input.poll(pad([], [0, -0.9, 0, 0], { 7: 1 }), 16);
+    input.poll(pad([], [0, 0, 0, 0], { 7: 1 }), 32);
+    expect(log).toEqual(["down ArrowUp"]);
+    input.poll(pad([12], [0, 0, 0, 0], { 7: 1 }), 48);
+    input.poll(pad([12]), 64);
+    expect(log).toEqual(["down ArrowUp"]);
+    input.poll(pad(), 80);
+    expect(log).toEqual(["down ArrowUp", "up ArrowUp"]);
+  });
+  it("releases a shared key once", () => {
+    const { log, target } = recorder();
+    const input = new PadInput(target, defaultMapping(stk));
+    input.poll(pad([12], [0, -0.9, 0, 0], { 7: 1 }), 0);
+    input.releaseAll();
+    expect(log).toEqual(["down ArrowUp", "up ArrowUp"]);
   });
 });
 

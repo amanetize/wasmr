@@ -5,13 +5,15 @@ import { initErrorReporting, reportProblem } from "./errors";
 import { setBackdrop } from "./feature";
 import { el, formatBytes, formatDuration } from "./format";
 import { firstPad, loadMapping, PadInput } from "./gamepad";
+import { IdlePointer } from "./idle-pointer";
 import { picture } from "./images";
 import { cachedBytes, ensureFiles, isCached, registerServiceWorker, useLatestWorker } from "./packages";
+import { holdPlayLock } from "./saves";
 import { sessionTracker } from "./stats";
 
 initErrorReporting("play");
 
-// ---- Engine page access (same origin, so the parent can reach into it) ----
+// The engine page is same-origin, so the player can reach into it.
 interface EngineWindow extends Window {
   KeyboardEvent: typeof KeyboardEvent;
   MouseEvent: typeof MouseEvent;
@@ -37,9 +39,11 @@ const loader = $("loader");
 const stepsEl = $("steps");
 const barFill = $("bar-fill");
 const detail = $("loader-detail");
+const loaderStatus = $("loader-status");
 const message = $("message");
 const toast = $("toast");
 const muteBtn = $<HTMLButtonElement>("btn-mute");
+const restartBtn = $<HTMLButtonElement>("btn-restart");
 
 type StepState = "todo" | "active" | "done" | "error";
 const STEPS = ["Check this computer", "Download Windows runtime", "Download the game", "Start Windows", "Start the game"] as const;
@@ -58,11 +62,10 @@ let lastDevice: Record<string, unknown> | null = null;
 let paused = false;
 let muted = false;
 let lastInput = Date.now();
-let idleTimer = 0;
 let pollTimer = 0;
+let crashTimer = 0;
 let toastTimer = 0;
 
-// ---------------------------------------------------------------- UI helpers
 function renderSteps(): void {
   stepsEl.replaceChildren(
     ...STEPS.map((label, i) =>
@@ -76,15 +79,28 @@ function renderSteps(): void {
   );
 }
 
+/** Announce a step to screen readers only when it starts or fails, not on every progress tick. */
+function announceStep(i: number, s: StepState): void {
+  const text = s === "active" ? `${STEPS[i]}…` : s === "error" ? `${STEPS[i]}: failed` : "";
+  if (text && loaderStatus.textContent !== text) loaderStatus.textContent = text;
+}
+
 function setStep(i: number, s: StepState): void {
   stepState[i] = s;
   for (let j = 0; j < i; j++) if (stepState[j] !== "error") stepState[j] = "done";
   renderSteps();
+  announceStep(i, s);
 }
 
 function setBar(fraction: number | null): void {
-  barFill.parentElement!.classList.toggle("indeterminate", fraction == null);
+  const bar = barFill.parentElement as HTMLElement;
+  bar.classList.toggle("indeterminate", fraction == null);
   barFill.style.width = fraction == null ? "" : `${Math.round(fraction * 1000) / 10}%`;
+  if (fraction == null) bar.removeAttribute("aria-valuenow");
+  else {
+    const percent = String(Math.floor(fraction * 100));
+    if (bar.getAttribute("aria-valuenow") !== percent) bar.setAttribute("aria-valuenow", percent);
+  }
 }
 
 function showMessage(title: string, text: string, actions: { label: string; primary?: boolean; onClick: () => void }[]): void {
@@ -140,7 +156,6 @@ function renderChecks(rows: CheckRow[]): void {
   );
 }
 
-// --------------------------------------------------------------- engine glue
 function engine(): EngineWindow | null {
   return (frame?.contentWindow as EngineWindow | null) ?? null;
 }
@@ -153,14 +168,21 @@ function engineDoc(): Document | null {
   }
 }
 
-/** Hide every piece of the developer shell; leave only the game canvas, scaled to fit. */
+/** Hide the developer shell and leave only the game canvas, scaled to fit. The canvas fills the frame, so a focus ring would draw over the game. */
 const ENGINE_CSS = `
   #loading, #controls, #console, #app > hr, .modalDialog { display: none !important; }
   html, body { background: #000 !important; }
   #dropzone { padding: 0 !important; }
   div.emscripten_border { border: 0 !important; }
   canvas.emscripten:focus { outline: none !important; }
+  html.wasmr-idle-pointer, html.wasmr-idle-pointer * { cursor: none !important; }
 `;
+
+/** Games that never capture the mouse hide the pointer while it rests over the game. */
+const idlePointer = new IdlePointer((idle) => {
+  engineDoc()?.documentElement.classList.toggle("wasmr-idle-pointer", idle);
+  frameWrap.style.cursor = idle ? "none" : "";
+});
 
 function prepareEngineDocument(doc: Document): void {
   if (doc.getElementById("wasmr-style")) return;
@@ -168,19 +190,19 @@ function prepareEngineDocument(doc: Document): void {
   style.id = "wasmr-style";
   style.textContent = ENGINE_CSS;
   (doc.head ?? doc.documentElement).appendChild(style);
-  // The engine handles keys and mouse on its window in the capture phase and stops each event
-  // there, so listeners on its document never hear them. Listen on its window instead, added
-  // now, before the engine starts and adds its own: listeners on one target run in the order
-  // they were added, so these run first.
+  // The engine stops key and mouse events on its window in the capture phase.
+  // Listen there before the engine adds its own listeners, so these run first.
   const win = doc.defaultView;
   for (const type of ["keydown", "pointerdown", "pointermove", "wheel", "touchstart"]) {
     win?.addEventListener(type, noteInput, { passive: true, capture: true });
   }
   win?.addEventListener("pointerdown", captureOnClick, true);
+  win?.addEventListener("pointermove", () => idlePointer.moved(), { passive: true, capture: true });
   doc.addEventListener("pointerlockchange", () => {
     const locked = !!doc.pointerLockElement;
     if (locked) lockFailures = 0;
     playbar.classList.toggle("autohide", locked);
+    hintShown = false;
     if (!locked && running && !paused && wantsMouse() && Date.now() > expectUnlockUntil) mouseHint();
   });
   watchGameCursor(doc);
@@ -190,10 +212,44 @@ function prepareEngineDocument(doc: Document): void {
   });
 }
 
+/** Engine log lines that mean the engine has stopped. */
+const ENGINE_FAILED = /Unable to prepare|RuntimeError|Aborted\(|failed to compile/i;
+
+/** While the game runs, look for an engine failure in new log text every 2 s. */
+function watchForCrash(from: number): void {
+  clearInterval(crashTimer);
+  let seen = from;
+  crashTimer = window.setInterval(() => {
+    const log = (engineDoc()?.getElementById("output") as HTMLTextAreaElement | null)?.value;
+    if (!running || log === undefined) return;
+    // Recheck a little before the last position, in case a line was cut in two.
+    const fresh = log.length < seen ? log : log.slice(Math.max(0, seen - 40));
+    seen = log.length;
+    if (!ENGINE_FAILED.test(fresh)) return;
+    clearInterval(crashTimer);
+    running = false;
+    padInput?.releaseAll();
+    tracker?.stop();
+    idlePointer.stop();
+    engineDoc()?.exitPointerLock?.();
+    fail(4, "The game stopped", "The game ran into a problem and stopped. Trying again usually helps.");
+  }, 2000);
+}
+
 function startEngine(): void {
   running = false;
   delete stage.dataset.state;
   paused = false;
+  tracker?.stop();
+  lockWorks = true;
+  lockFailures = 0;
+  hintShown = false;
+  restartBtn.disabled = false;
+  clearInterval(crashTimer);
+  idlePointer.stop();
+  // The controller bridge holds the old frame's canvas; the next padTick binds to the new one.
+  padInput?.releaseAll();
+  padInput = null;
   frame?.remove();
   frame = el("iframe", {
     class: "engine",
@@ -218,11 +274,8 @@ function startEngine(): void {
     if (!doc || doc.readyState === "loading" || !doc.getElementById("output")) return;
     prepareEngineDocument(doc);
 
-    // 1. When the shell has its files ready, press its Start. Its "lock/hide mouse pointer" box
-    // must be ticked at that moment: the shell reads it at launch, and unticked it tells the
-    // engine never to hide the cursor, so the Mac cursor would show over every game that hides
-    // its own (records/phase1.md). Once the engine is running, untick it, which turns off only
-    // the shell's "capture on every click"; the player captures when the game asks (wantsMouse).
+    // The shell reads its "Lock/hide mouse pointer" box at launch; ticked, it lets the engine hide the system cursor when the
+    // game hides its own. Untick it once running so the shell stops capturing on every click; the player captures when the game asks.
     const sb = doc.getElementById("startbtn") as HTMLButtonElement | null;
     const lock = doc.getElementById("pointerLock") as HTMLInputElement | null;
     if (!clickedStart && sb && sb.style.display !== "none" && !sb.disabled) {
@@ -233,7 +286,7 @@ function startEngine(): void {
     if (clickedStart && lock?.checked && sb?.textContent === "Running...") lock.checked = false;
 
     const log = (doc.getElementById("output") as HTMLTextAreaElement).value;
-    if (/Unable to prepare|RuntimeError|Aborted\(|failed to compile/i.test(log)) {
+    if (ENGINE_FAILED.test(log)) {
       clearInterval(pollTimer);
       fail(4, "The game could not start", "Something went wrong while starting the game. Trying again usually helps.");
       return;
@@ -259,14 +312,14 @@ function startEngine(): void {
     if ((readyAt && performance.now() >= readyAt) || performance.now() - t0 > READY_FALLBACK_MS) {
       clearInterval(pollTimer);
       reveal();
+      watchForCrash(log.length);
     }
   }, 250);
 }
 
 /**
- * Lift the loader and hand the game straight to the player. Nothing sits over the
- * game: the first click lands inside the game frame, which is what lets the engine
- * start sound and the browser allow mouse capture.
+ * Hide the loader and hand the game to the player. The first click lands in the game frame,
+ * which lets the engine start sound and the browser allow mouse capture.
  */
 function reveal(): void {
   setStep(4, "done");
@@ -279,15 +332,16 @@ function reveal(): void {
     loader.classList.remove("fade-out");
   }, 400);
   stage.dataset.state = "running";
+  applyMute();
+  if (game.mouse === "free") idlePointer.start();
   showToast(captureAllowed() ? "Click the game to start. Press Esc to get the mouse back." : "Click the game to start the sound.");
   focusGame();
   noteInput();
 }
 
 /**
- * A press inside the game frame: capture the mouse if the game wants it. Capture keeps the game
- * cursor and the real cursor together: these games read relative mouse movement, so without it
- * the two drift apart. The press itself still reaches the game either way.
+ * On a press in the game, capture the mouse if the game wants it. These games read relative
+ * movement, so without capture their cursor drifts from the real one.
  */
 function captureOnClick(): void {
   if (!running || paused) return;
@@ -309,6 +363,8 @@ let lockWorks = true;
 let lockFailures = 0;
 /** Until this time, a lost mouse capture was caused by the player itself (fullscreen), not by the player pressing Esc. */
 let expectUnlockUntil = 0;
+/** The mouse hint was shown since the game last had or lost the mouse; cursor changes don't repeat it. */
+let hintShown = false;
 
 /** This game may capture the mouse at all (profile "mouse": "free" turns it off, e.g. keyboard-driven racing). */
 function captureAllowed(): boolean {
@@ -324,8 +380,9 @@ function wantsMouse(): boolean {
   return captureAllowed() && !!canvas && canvas.style.cursor === "none";
 }
 
-/** The game wants the mouse but doesn't have it (e.g. after Esc). A hint, never a layer over the game. */
+/** Remind the player how to give the game the mouse, e.g. after Esc. */
 function mouseHint(): void {
+  hintShown = true;
   showToast("Click the game to use the mouse. Press Esc to get it back.");
 }
 
@@ -336,7 +393,7 @@ function watchGameCursor(doc: Document): void {
   new MutationObserver(() => {
     if (!running || paused) return;
     if (wantsMouse()) {
-      if (!doc.pointerLockElement) mouseHint();
+      if (!doc.pointerLockElement && !hintShown) mouseHint();
     } else {
       if (doc.pointerLockElement) {
         expectUnlockUntil = Date.now() + 1000;
@@ -349,7 +406,7 @@ function watchGameCursor(doc: Document): void {
 let traced = 0;
 /** Add ?debug to the play URL to log the engine's startup timeline (used to tune ready rules). */
 const DEBUG = new URLSearchParams(location.search).has("debug");
-/** Startup timeline in the console, used to tune each game's ready rule. */
+/** Log engine lines added since the last call (only with ?debug). */
 function traceLog(log: string, t0: number): void {
   const lines = log.split("\n");
   for (; traced < lines.length - 1; traced++) {
@@ -378,14 +435,31 @@ function audioContext(): AudioContext | undefined {
   return engine()?.Module?.boxedwineAudio?.context;
 }
 
-// ----------------------------------------------------- pause, idle, resources
+const quietContexts = new WeakSet<AudioContext>();
+/**
+ * Make the engine's sound match the mute button and pause state. The engine creates its audio
+ * when the game opens it, a new one after every restart, and resumes it on every key press and
+ * click, so its resume is wrapped to stay quiet while muted or paused.
+ */
+function applyMute(): void {
+  const ctx = audioContext();
+  if (!ctx) return;
+  if (!quietContexts.has(ctx)) {
+    quietContexts.add(ctx);
+    const resume = ctx.resume.bind(ctx);
+    ctx.resume = () => (muted || paused ? Promise.resolve() : resume());
+  }
+  void (muted || paused ? ctx.suspend() : ctx.resume());
+}
+
 function pause(reason: "hidden" | "idle"): void {
   if (!running || paused) return;
   paused = true;
   padInput?.releaseAll();
+  idlePointer.stop();
   tracker?.stop();
   engine()?.Module?.pauseMainLoop?.();
-  void audioContext()?.suspend();
+  applyMute();
   engineDoc()?.exitPointerLock?.();
   const idle = reason === "idle";
   showMessage(
@@ -404,7 +478,8 @@ function resume(): void {
   tracker?.start();
   hideMessage();
   engine()?.Module?.resumeMainLoop?.();
-  if (!muted) void audioContext()?.resume();
+  applyMute();
+  if (game.mouse === "free") idlePointer.start();
   if (wantsMouse() && !engineDoc()?.pointerLockElement) mouseHint();
   focusGame();
   noteInput();
@@ -412,9 +487,11 @@ function resume(): void {
 
 function noteInput(): void {
   lastInput = Date.now();
+  // Input in the game is when the engine may first create its audio.
+  const ctx = audioContext();
+  if (ctx && !quietContexts.has(ctx)) window.setTimeout(applyMute, 0);
 }
 
-// ----------------------------------------------------------------- controller
 // The controller presses the game's own keys and mouse buttons (src/gamepad.ts). Keys and
 // clicks go to the game's canvas like real input; look movement goes straight to the
 // engine's relative-mouse call, so it works with or without mouse capture.
@@ -483,12 +560,12 @@ window.addEventListener("gamepaddisconnected", () => {
   if (!firstPad()) showToast("Controller disconnected.", 3000);
 });
 
-// User choice (2026-12-19): idle only pauses; the game is never unloaded automatically.
+// Idle play pauses the game; it is never unloaded.
 function idleCheck(): void {
   if (running && !paused && Date.now() - lastInput > IDLE_PAUSE_MS) pause("idle");
 }
 
-// User choice (2026-12-19): pause 30 s after the tab is hidden, so quick tab switches don't interrupt play.
+// Pause 30 s after the tab is hidden, so quick tab switches don't interrupt play.
 const HIDDEN_PAUSE_MS = 30_000;
 let hiddenTimer = 0;
 document.addEventListener("visibilitychange", () => {
@@ -498,7 +575,6 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") hiddenTimer = window.setTimeout(() => pause("hidden"), HIDDEN_PAUSE_MS);
 });
 
-// ------------------------------------------------------------------ controls
 $("btn-fullscreen").addEventListener("click", async () => {
   if (document.fullscreenElement) await document.exitFullscreen();
   else await stage.requestFullscreen({ navigationUI: "hide" }).catch(() => showToast("Fullscreen is not available here."));
@@ -513,7 +589,7 @@ document.addEventListener("fullscreenchange", () => {
   $("fullscreen-label").textContent = on ? "Exit fullscreen" : "Fullscreen";
 });
 
-$("btn-restart").addEventListener("click", () => {
+restartBtn.addEventListener("click", () => {
   hideMessage();
   traced = 0;
   startEngine();
@@ -524,14 +600,13 @@ muteBtn.addEventListener("click", () => {
   muteBtn.setAttribute("aria-pressed", String(muted));
   muteBtn.innerHTML = muted ? ICON_MUTED : ICON_SOUND;
   muteBtn.title = muted ? "Unmute" : "Mute";
-  const ctx = audioContext();
-  if (ctx) void (muted ? ctx.suspend() : ctx.resume());
+  applyMute();
   focusGame();
 });
 
 for (const type of ["keydown", "mousedown", "mousemove"]) document.addEventListener(type, noteInput, { passive: true });
+frameWrap.addEventListener("pointermove", () => idlePointer.moved(), { passive: true });
 
-// --------------------------------------------------------------------- main
 async function main(): Promise<void> {
   renderSteps();
   const found = findGame(new URLSearchParams(location.search).get("game"));
@@ -570,7 +645,6 @@ async function main(): Promise<void> {
   $("loader-box").replaceWith(boxPic);
   $("loader-keys").replaceChildren(...game.controls.map(([k, a]) => el("li", {}, el("kbd", {}, k), a)));
 
-  // 1. Device
   setStep(0, "active");
   detail.textContent = "Checking this computer…";
   const files = packageUrls(game);
@@ -618,7 +692,7 @@ async function main(): Promise<void> {
   }
   if (v === "slow") showToast("This computer may run the game slowly.", 5000);
 
-  // 2–3. Downloads. Each step shows its own size and progress; the line under the bar is the total.
+  // Each download step shows its own progress; the line under the bar shows the total.
   setStep(1, "active");
   await useLatestWorker();
   try {
@@ -649,9 +723,9 @@ async function main(): Promise<void> {
   setBar(1);
   detail.textContent = have === total ? "Installed on this computer." : "Download complete. Kept on this computer for next time.";
 
+  holdPlayLock(game.id);
   startEngine();
-  idleTimer = window.setInterval(idleCheck, 5000);
-  void idleTimer;
+  window.setInterval(idleCheck, 5000);
 }
 
 void main();

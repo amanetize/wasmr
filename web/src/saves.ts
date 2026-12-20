@@ -11,6 +11,13 @@ const VERSION = 1;
 const STORE = "FILE_DATA";
 const IDBFS_VERSION = 21;
 const MAX_BYTES = 512 * 1024 * 1024;
+/** Largest decompressed save file: base64 makes contents a third larger, plus the JSON around them. */
+const MAX_TEXT = Math.ceil(MAX_BYTES * 1.4);
+const TYPE_BITS = 0o170000;
+const FOLDER = 0o040000;
+const FILE = 0o100000;
+/** The latest time a JavaScript Date can hold. */
+const MAX_TIME = 8.64e15;
 export const SAVE_EXTENSION = ".wasmrsave";
 
 type ArrayKind = "Int8Array" | "Uint8Array";
@@ -116,16 +123,25 @@ export function validateSaveFile(data: unknown, games: GameProfile[] = GAMES): S
     if (!game) throw new SaveFileError(`This save file is for a game that isn't in the library (${String(g.id).slice(0, 40)}).`);
     if (seen.has(game.id)) throw bad("a game appears twice");
     seen.add(game.id);
+    g.title = game.title;
     const allowed = new Set(saveDatabases(game));
     if (!Array.isArray(g.databases)) throw bad("damaged game entry");
     for (const db of g.databases) {
       if (!isObject(db) || typeof db.name !== "string" || !allowed.has(db.name)) throw bad("unexpected save location");
       if (!Array.isArray(db.entries)) throw bad("damaged save location");
+      const paths = new Set<string>();
       for (const e of db.entries) {
         if (!isObject(e) || typeof e.path !== "string" || !(e.path === db.name || e.path.startsWith(`${db.name}/`)))
           throw bad("file outside its game");
-        if (e.path.split("/").includes("..")) throw bad("file outside its game");
-        if (!Number.isInteger(e.mode) || !Number.isFinite(e.timestamp)) throw bad("damaged file entry");
+        const inside = e.path.slice(db.name.length + 1);
+        if (e.path !== db.name && inside.split("/").some((part) => part === "" || part === "." || part === ".."))
+          throw bad("file outside its game");
+        if (paths.has(e.path)) throw bad("a file appears twice");
+        paths.add(e.path);
+        const type = typeof e.mode === "number" ? e.mode & TYPE_BITS : -1;
+        if (!Number.isInteger(e.mode) || (e.mode as number) < 0 || (type !== FOLDER && type !== FILE)) throw bad("damaged file entry");
+        if (typeof e.timestamp !== "number" || !(e.timestamp >= 0 && e.timestamp <= MAX_TIME)) throw bad("damaged file entry");
+        if ((type === FILE) !== (e.contents !== undefined)) throw bad("damaged file entry");
         if (e.contents !== undefined) {
           if (typeof e.contents !== "string" || (e.kind !== "Int8Array" && e.kind !== "Uint8Array")) throw bad("damaged file entry");
           if (!isBase64(e.contents)) throw bad("damaged file contents");
@@ -143,12 +159,31 @@ export async function encodeSaveFile(file: SaveFile): Promise<Blob> {
   return new Blob([await new Response(json).arrayBuffer()], { type: "application/octet-stream" });
 }
 
-export async function decodeSaveFile(blob: Blob): Promise<SaveFile> {
-  if (blob.size > MAX_BYTES) throw new SaveFileError("This file is too large to be a wasmr save file.");
+export async function decodeSaveFile(blob: Blob, maxText = MAX_TEXT): Promise<SaveFile> {
+  const tooLarge = () => new SaveFileError("This file is too large to be a wasmr save file.");
+  if (blob.size > MAX_BYTES) throw tooLarge();
+  // Read the decompressed text in chunks and stop at the limit: a small file can expand a thousandfold.
+  const reader = blob.stream().pipeThrough(new DecompressionStream("gzip")).getReader();
+  const decoder = new TextDecoder();
+  const parts: string[] = [];
+  let size = 0;
   let text: string;
   try {
-    text = await new Response(blob.stream().pipeThrough(new DecompressionStream("gzip"))).text();
-  } catch {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxText) {
+        await reader.cancel().catch(() => {});
+        throw tooLarge();
+      }
+      parts.push(decoder.decode(value, { stream: true }));
+    }
+    parts.push(decoder.decode());
+    text = parts.join("");
+  } catch (e) {
+    if (e instanceof SaveFileError) throw e;
+    if (e instanceof RangeError) throw tooLarge();
     throw new SaveFileError("This isn't a wasmr save file (it can't be opened).");
   }
   let data: unknown;

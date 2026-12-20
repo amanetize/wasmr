@@ -60,6 +60,15 @@ describe("save files", () => {
       (f) => (f.games[0].databases[0].entries[0].kind = "Float64Array"),
       (f) => (f.games[0].databases[0].entries[0].contents = "!!!not base64"),
       (f) => (f.games[0].databases[0].entries[0].contents = "AQID="),
+      (f) => (f.games[0].databases[0].entries[0].mode = 0o120777), // symbolic link
+      (f) => (f.games[0].databases[0].entries[0].mode = -1),
+      (f) => (f.games[0].databases[0].entries[0].timestamp = 1e300),
+      (f) => (f.games[0].databases[0].entries[0].timestamp = -1),
+      (f) => (f.games[0].databases[0].entries[0].path = `${root}/save/./slot1.sav`),
+      (f) => (f.games[0].databases[0].entries[0].path = `${root}/save//slot1.sav`),
+      (f) => delete (f.games[0].databases[0].entries[0] as { contents?: string }).contents, // a file without contents
+      (f) => (f.games[0].databases[0].entries[0].mode = 0o40755), // a folder with contents
+      (f) => f.games[0].databases[0].entries.push({ ...f.games[0].databases[0].entries[0] }), // the same path twice
     ];
     for (const mutate of cases) {
       const f = good();
@@ -80,6 +89,22 @@ describe("save files", () => {
     const f = good();
     f.games[0].databases[0].entries.push({ ...f.games[0].databases[0].entries[0], path: `${root}/b`, contents: "!!!!" });
     expect(() => prepareRestore(f as never)).toThrow(SaveFileError);
+  });
+  it("accepts folders without contents", () => {
+    const f = good();
+    f.games[0].databases[0].entries.unshift({ path: `${root}/save`, mode: 0o40755, timestamp: 1 } as never);
+    expect(() => validateSaveFile(f)).not.toThrow();
+  });
+  it("shows the library's own title, whatever the file calls the game", () => {
+    const f = good();
+    f.games[0].title = "Caesar III";
+    expect(validateSaveFile(f).games[0].title).toBe(game.title);
+  });
+  it("stops reading a file that expands past the limit", async () => {
+    const big = new Blob([" ".repeat(5_000_000)]).stream().pipeThrough(new CompressionStream("gzip"));
+    const blob = new Blob([await new Response(big).arrayBuffer()]);
+    expect(blob.size).toBeLessThan(100_000);
+    await expect(decodeSaveFile(blob, 1_000_000)).rejects.toThrow(/too large/);
   });
   it("rejects files that aren't gzip JSON", async () => {
     await expect(decodeSaveFile(new Blob(["hello"]))).rejects.toThrow(SaveFileError);

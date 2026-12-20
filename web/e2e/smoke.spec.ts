@@ -98,10 +98,10 @@ test("about page lists every game's credits, and the sitemap lists every game", 
   await expect(page.getByRole("heading", { name: "Licences" })).toBeVisible();
   await expect(page.locator("#game-credits li")).toHaveCount(GAME_COUNT);
   const sitemap = await (await request.get("/sitemap.xml")).text();
-  for (const id of ["halflife", "maxpayne", "nfshp2"]) expect(sitemap).toContain(`/game?game=${id}`);
+  for (const { id } of PROFILES) expect(sitemap).toContain(`/game?game=${id}`);
 });
 
-test("games are listed featured first, then best first, and a coming-soon game can't be played", async ({ page }) => {
+test("games are listed featured first, then best first", async ({ page }) => {
   await page.goto("/");
   const names = await page.getByRole("option").locator(".name").allTextContents();
   const expected = [...PROFILES]
@@ -114,6 +114,9 @@ test("games are listed featured first, then best first, and a coming-soon game c
     )
     .map((p) => p.title);
   expect(names).toEqual(expected);
+});
+
+test("a coming-soon game can't be played", async ({ page }) => {
   const soon = PROFILES.find((p) => p.comingSoon);
   test.skip(!soon, "no coming-soon game in the catalogue");
   await page.goto(`/play?game=${soon!.id}`);

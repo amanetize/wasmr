@@ -18,8 +18,17 @@
   },
   "launch": {
     "program": "MaxPayneDemo.exe",
+    "args": "-nodialog",
     "resolution": "1024x768",
-    "bpp": 32
+    "bpp": 32,
+    "setup": [
+      "reg add \"HKCU\\Software\\Remedy Entertainment\\Max Payne Demo\\Video Settings\" /v \"Display Width\" /t REG_DWORD /d 1024 /f",
+      "reg add \"HKCU\\Software\\Remedy Entertainment\\Max Payne Demo\\Video Settings\" /v \"Display Height\" /t REG_DWORD /d 768 /f",
+      "reg add \"HKCU\\Software\\Remedy Entertainment\\Max Payne Demo\\Video Settings\" /v \"Display Bits Per Pixel\" /t REG_DWORD /d 32 /f",
+      "reg add \"HKCU\\Software\\Remedy Entertainment\\Max Payne Demo\\Video Settings\" /v Driver /t REG_SZ /d \"NVIDIA GeForce 6800\" /f",
+      "reg add \"HKCU\\Software\\Remedy Entertainment\\Max Payne Demo\\Video Settings\" /v \"CPU Driver\" /t REG_DWORD /d 1 /f",
+      "reg add \"HKCU\\Software\\Remedy Entertainment\\Max Payne Demo\\Video Settings\" /v \"HW Acceleration Level\" /t REG_DWORD /d 4 /f"
+    ]
   },
   "controls": [
     [
@@ -43,27 +52,16 @@
       "Menu"
     ]
   ],
-  "notes": "Menus use the keyboard (arrow keys and Enter) until the mouse is captured.",
+  "notes": "Starts at 1024x768 straight into the menu. Menus use the keyboard (arrow keys and Enter) until the mouse is captured.",
   "requirements": {
     "cpuScore": 0.6,
     "memoryGB": 4
   },
   "status": "tested",
-  "autoKeys": [
-    {
-      "after": "loaded as wined3d\\.dll",
-      "occurrences": 2,
-      "delayMs": 2500,
-      "key": "Enter",
-      "code": "Enter",
-      "keyCode": 13,
-      "why": "Press Play on the demo's launcher dialog (it ignores -skipstartup)"
-    }
-  ],
   "ready": {
     "after": "loaded as wined3d\\.dll",
     "occurrences": 2,
-    "delayMs": 6000
+    "delayMs": 8000
   },
   "boxart": {
     "src": "boxart/maxpayne.jpg",
@@ -98,5 +96,6 @@
     "leftStick": "wasd",
     "rightStick": "mouse"
   },
-  "order": 2
+  "order": 2,
+  "featured": true
 }

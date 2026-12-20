@@ -21,6 +21,11 @@ export interface GameProfile {
     resolution: string;
     bpp: number;
     registry?: string;
+    /**
+     * Windows commands run before the program, in order (for example `reg add ...` to choose the
+     * game's own resolution, so it starts sharp and skips its settings dialog). Profile data only.
+     */
+    setup?: string[];
     /** How the picture is stretched to the player's size: "smooth" (default) blends pixels, "crisp" keeps hard edges. */
     scaling?: "smooth" | "crisp";
   };
@@ -65,8 +70,15 @@ export function findGame(id: string | null): GameProfile | undefined {
 export function engineUrl(game: GameProfile): string {
   const q = new URLSearchParams();
   q.set(game.package.mount, game.package.file);
-  q.set("p", game.launch.program);
-  if (game.launch.args) q.set("args", game.launch.args);
+  const { program, args, setup } = game.launch;
+  if (setup?.length) {
+    // One command line: cmd runs the setup commands, then the game.
+    q.set("p", "cmd");
+    q.set("args", ["/c", [...setup, args ? `${program} ${args}` : program].join(" & ")].join(" "));
+  } else {
+    q.set("p", program);
+    if (args) q.set("args", args);
+  }
   q.set("resolution", game.launch.resolution);
   q.set("bpp", String(game.launch.bpp));
   if (game.launch.registry) q.set("registry", game.launch.registry);

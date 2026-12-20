@@ -11,7 +11,8 @@
     app: /^[A-Za-z0-9._-]{1,80}\.zip$/,
     overlay: /^[A-Za-z0-9._-]{1,80}\.zip$/,
     p: /^[A-Za-z0-9 :._/\\-]{1,120}$/,
-    args: /^[A-Za-z0-9 :.,_/\\=+-]{0,200}$/,
+    // Quotes and & appear only in profiles with setup commands (catalog.ts engineUrl): cmd /c a & b.
+    args: /^[A-Za-z0-9 :.,_/\\=+&"-]{0,1000}$/,
     resolution: /^\d{3,4}x\d{3,4}$/,
     bpp: /^(8|16|24|32)$/,
     registry: /^[a-z]{1,16}$/,

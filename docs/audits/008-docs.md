@@ -464,4 +464,5 @@ Branch `fix/audit-docs` (from `545a019`). Documentation only; code that links to
 | L4 | Documented | Credits page carries the track authors, licence versions and the change notice; the profile and About page still need the same text |
 | L1 | Decided | The removed games' files stay in the release by the maintainer's choice (2026-12-20); no page links to them |
 | L5 | Fixed | Caesar III key art replaced on 2026-12-20 with the demo's own title screen (Impressions Games and Sierra Studios) |
-| L3, L8, L9, L10 | Open | The SuperTuxKart `wasmr2` package, runtime and engine sources, font licence file: listed under "Open items" in `docs/credits-and-licences.md` |
+| L3 | Fixed in part | `supertuxkart-1.5-wasmr2.zip` (2026-12-20) carries the GPL text, source links, the bundled libraries and the list of changes; the upstream source archive is not yet attached in the release |
+| L8, L9, L10 | Open | Runtime and engine sources, font licence file: listed under "Open items" in `docs/credits-and-licences.md` |

@@ -28,6 +28,6 @@ if (SENTRY_DSN) {
     ?.replaceChildren(
       "When a game fails to start or the site hits an error, a report goes to ",
       el("a", { href: "https://sentry.io/privacy/", rel: "noopener" }, "Sentry"),
-      ", which wasmr uses to find and fix problems. A report contains what failed, which game, the loading step, your browser and version, and the device check result. It never contains your saves, files or play history. Your IP address is not stored, and no cookies are set.",
+      ", which wasmr uses to find and fix problems. A report contains what failed, which game, the loading step, the version of wasmr, and the device check result. It never contains your saves, files or play history. Your IP address is not stored, and no cookies are set.",
     );
 }

@@ -619,15 +619,6 @@ async function main(): Promise<void> {
     return;
   }
   game = found;
-  if (game.comingSoon) {
-    $("loader-title").textContent = game.title;
-    fail(
-      0,
-      `${game.title} is coming soon`,
-      "It still has problems in the browser, so it can't be played yet. Pick another game in the library.",
-    );
-    return;
-  }
   tracker = sessionTracker(game.id);
   document.title = `${game.title} · wasmr`;
   $("play-title").textContent = game.title;

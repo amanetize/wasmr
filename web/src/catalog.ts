@@ -41,10 +41,6 @@ export interface GameProfile {
   controller: "none" | "partial" | "full";
   /** Library position: games are listed from the richest (1) to the simplest. */
   order: number;
-  /** Shown first in the library, in its own "Featured" group. */
-  featured?: boolean;
-  /** Shown in the library, greyed out, but can't be played yet. */
-  comingSoon?: boolean;
   /** "free": never capture the mouse (keyboard-driven games whose cursor hides in play). Default: follow the game. */
   mouse?: "auto" | "free";
   /** Default controller mapping (src/gamepad.ts). */

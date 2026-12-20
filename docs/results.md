@@ -56,7 +56,7 @@ This machine runs the engine at roughly a fifth of the speed recorded on the App
 
 After the lighter SuperTuxKart settings and the screen-shaped resolution (`b0ebd71`, 2026-12-20, same machine and browser): SuperTuxKart ran at 37 to 38 fps at 1152x720 two minutes into a race, against 30 to 35 fps at 1024x768 before, and Max Payne started at 1280x800.
 
-Frame pacing in SuperTuxKart, same machine and browser, 2026-12-20, measured over 8 to 12 s of a race with the change in [decision 26](decisions/26-streaming-buffers.md) applied in the page: before, 28 to 31 fps with a frame of about 100 ms after every three or four, 50 to 100 frames over 50 ms and stalls up to 290 ms; after, 40 to 52 fps with at most 3 frames over 50 ms and none over 67 ms.
+Correction, 2026-12-20: the frame rates in the table above and in the paragraph before this one count browser frames in which the engine drew, and the engine splits one game frame across several browser frames. Counted as game frames (frames the game cleared and presented), SuperTuxKart ran at about 5 frames a second in a race with four karts. [Decision 26](decisions/26-streaming-buffers.md) records the fix and the move to a solo race; the frame rates of all four games are being measured again as game frames.
 
 The Storage page on the same browser listed 390 MB under "Games no longer in the library", the files left from the nine removed games, which that row lets a visitor remove.
 

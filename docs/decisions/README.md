@@ -29,6 +29,6 @@ One file per decision: context, the decision, the options considered, the conseq
 | [23](23-controller.md) | Controller through the Gamepad API, per-game layouts | 2026-12-19 | D27 |
 | [24](24-ci-speed-score.md) | Fixed processor score in browser tests | 2026-12-19 | D28 |
 | [25](25-screen-shaped-resolution.md) | Start games at the screen's shape | 2026-12-20 | – |
-| [26](26-streaming-buffers.md) | Fresh memory for streamed graphics buffers | 2026-12-20 | – |
+| [26](26-streaming-buffers.md) | Fresh memory for streamed graphics buffers; solo SuperTuxKart race | 2026-12-20 | – |
 
 Where more than one standard option exists, the choice and its reason are recorded here before the code changes.

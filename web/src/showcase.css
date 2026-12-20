@@ -1,0 +1,22 @@
+/* Library groups: featured games first, then the rest. Loaded after styles.css. */
+
+/* A small label at the start of each group, sitting at the foot of the rail like a tile's name. */
+.rail-group {
+  flex: none;
+  align-self: stretch;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 0 0.35rem;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.rail-group + .tile { margin-left: -0.6rem; }
+.tile.featured { width: 168px; }
+.tile.featured img { height: clamp(168px, 25vh, 224px); }
+.tile.featured[aria-selected="true"] { width: 196px; }
+.tile.featured[aria-selected="true"] img { height: clamp(196px, 29vh, 262px); }

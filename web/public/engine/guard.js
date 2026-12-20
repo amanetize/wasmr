@@ -4,18 +4,20 @@
 // C1 and C2). This guard:
 //   1. stops the page unless it is framed by wasmr's own /play page;
 //   2. keeps only the settings /play sends (web/src/catalog.ts engineUrl), each checked
-//      against a strict pattern, and rewrites the address before the engine reads it.
+//      against a strict pattern, and rewrites the address before the engine reads it;
+//   3. applies the game's scaling setting (scale=crisp) to the engine canvases.
 (() => {
   const ALLOWED = {
     app: /^[A-Za-z0-9._-]{1,80}\.zip$/,
     overlay: /^[A-Za-z0-9._-]{1,80}\.zip$/,
     p: /^[A-Za-z0-9 :._/\\-]{1,120}$/,
-    args: /^[A-Za-z0-9 :._/\\=+-]{0,200}$/,
+    args: /^[A-Za-z0-9 :.,_/\\=+-]{0,200}$/,
     resolution: /^\d{3,4}x\d{3,4}$/,
     bpp: /^(8|16|24|32)$/,
     registry: /^[a-z]{1,16}$/,
     auto: /^(true|false)$/,
     "wine-override": /^[a-z0-9:,]{1,64}$/,
+    scale: /^(smooth|crisp)$/,
   };
 
   function halt(redirectHome = false) {
@@ -43,4 +45,13 @@
   }
   if (!kept.has("p") || kept.has("app") === kept.has("overlay")) halt();
   history.replaceState(null, "", `${location.pathname}?${kept.toString()}`);
+
+  // 3. How the game's picture is stretched to the player's size. The engine draws at the game's own
+  //    resolution; the browser scales it up. "crisp" keeps hard pixel edges (pixel art), the default
+  //    blends them (3D games). Applies to both engine canvases (input and presentation).
+  if (kept.get("scale") === "crisp") {
+    const style = document.createElement("style");
+    style.textContent = "canvas.emscripten { image-rendering: pixelated; }";
+    document.documentElement.appendChild(style);
+  }
 })();

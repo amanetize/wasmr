@@ -1,0 +1,98 @@
+{
+  "id": "supertuxkart",
+  "order": 1,
+  "featured": true,
+  "title": "SuperTuxKart",
+  "edition": "1.5, one-track demo",
+  "year": 2025,
+  "genre": "Kart racing",
+  "developer": "SuperTuxKart team",
+  "tagline": "Race Tux around a stormy lighthouse in a 2025 kart racer.",
+  "description": "A full 3D kart racer released in 2025, running here as the real Windows game. Three laps around the Lighthouse track against three rivals, with power-ups, drifting and nitro. Open source: code under the GPL, art under Creative Commons.",
+  "boxart": {
+    "src": "boxart/supertuxkart.jpg",
+    "width": 800,
+    "height": 1142,
+    "credit": "Box art: made for wasmr from the game's own logo (rastapax, CC BY-SA 3.0) and track screenshot"
+  },
+  "keyart": {
+    "src": "keyart/supertuxkart.jpg",
+    "width": 1600,
+    "height": 740,
+    "position": "40% 30%",
+    "credit": "Background: Around the Lighthouse track screenshot, SuperTuxKart (CC BY-SA)"
+  },
+  "accent": "#d9661c",
+  "package": {
+    "file": "supertuxkart-1.5-wasmr1.zip",
+    "mount": "app",
+    "bytes": 94758766,
+    "sha256": "f3ea1fa3cbbc6bca54924c99e7a5f9fcaee390c14fd83c0204f955358f991d19",
+    "source": "https://github.com/amanetize/wasmr/releases/download/game-files/supertuxkart-1.5-wasmr1.zip",
+    "version": "1"
+  },
+  "launch": {
+    "program": "supertuxkart.exe",
+    "args": "--render-driver=directx9 --screensize=1024x768 -N --track=lighthouse --laps=3 --kart=tux --ai=suzanne,wilber,puffy",
+    "resolution": "1024x768",
+    "bpp": 32,
+    "scaling": "smooth"
+  },
+  "ready": {
+    "after": "Overall scene complexity",
+    "occurrences": 1,
+    "delayMs": 3000
+  },
+  "controls": [
+    [
+      "Arrow keys",
+      "Steer, accelerate, brake"
+    ],
+    [
+      "Space",
+      "Use power-up"
+    ],
+    [
+      "N",
+      "Nitro"
+    ],
+    [
+      "V",
+      "Drift"
+    ],
+    [
+      "Backspace",
+      "Rescue"
+    ],
+    [
+      "Esc",
+      "Pause"
+    ]
+  ],
+  "notes": "The race starts straight away. A controller works too: right trigger accelerates, the left stick steers.",
+  "requirements": {
+    "cpuScore": 0.6,
+    "memoryGB": 4
+  },
+  "status": "tested",
+  "controller": "full",
+  "mouse": "free",
+  "gamepad": {
+    "buttons": {
+      "RT": "ArrowUp",
+      "LT": "ArrowDown",
+      "A": "Space",
+      "B": "KeyV",
+      "X": "KeyN",
+      "Y": "Backspace",
+      "Start": "Escape",
+      "Back": "Escape",
+      "Up": "ArrowUp",
+      "Down": "ArrowDown",
+      "Left": "ArrowLeft",
+      "Right": "ArrowRight"
+    },
+    "leftStick": "arrows",
+    "rightStick": "none"
+  }
+}

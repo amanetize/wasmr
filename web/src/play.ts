@@ -168,9 +168,15 @@ function prepareEngineDocument(doc: Document): void {
   style.id = "wasmr-style";
   style.textContent = ENGINE_CSS;
   (doc.head ?? doc.documentElement).appendChild(style);
-  for (const type of ["keydown", "mousedown", "mousemove", "wheel", "touchstart"]) {
-    doc.addEventListener(type, noteInput, { passive: true, capture: true });
+  // The engine handles keys and mouse on its window in the capture phase and stops each event
+  // there, so listeners on its document never hear them. Listen on its window instead, added
+  // now, before the engine starts and adds its own: listeners on one target run in the order
+  // they were added, so these run first.
+  const win = doc.defaultView;
+  for (const type of ["keydown", "pointerdown", "pointermove", "wheel", "touchstart"]) {
+    win?.addEventListener(type, noteInput, { passive: true, capture: true });
   }
+  win?.addEventListener("pointerdown", captureOnClick, true);
   doc.addEventListener("pointerlockchange", () => {
     const locked = !!doc.pointerLockElement;
     if (locked) lockFailures = 0;
@@ -276,28 +282,26 @@ function reveal(): void {
   showToast(captureAllowed() ? "Click the game to start. Press Esc to get the mouse back." : "Click the game to start the sound.");
   focusGame();
   noteInput();
-  // Window-level capture runs inside the player's click, before the engine's own handlers.
-  // Asking for mouse capture right here keeps the game cursor and the real cursor together:
-  // these games read relative mouse movement, so without capture the two drift apart.
-  engine()?.addEventListener(
-    "mousedown",
-    () => {
-      if (!running || paused) return;
-      const canvas = engineDoc()?.getElementById("canvas") as HTMLCanvasElement | null;
-      if (canvas && !engineDoc()?.pointerLockElement && wantsMouse()) {
-        // The click itself always reaches the game; capture is a bonus some browsers refuse.
-        try {
-          const r = canvas.requestPointerLock() as unknown as Promise<void> | undefined;
-          r?.catch?.(() => {
-            if (++lockFailures >= 3) lockWorks = false;
-          });
-        } catch {
-          lockWorks = false;
-        }
-      }
-    },
-    true,
-  );
+}
+
+/**
+ * A press inside the game frame: capture the mouse if the game wants it. Capture keeps the game
+ * cursor and the real cursor together: these games read relative mouse movement, so without it
+ * the two drift apart. The press itself still reaches the game either way.
+ */
+function captureOnClick(): void {
+  if (!running || paused) return;
+  const doc = engineDoc();
+  const canvas = doc?.getElementById("canvas") as HTMLCanvasElement | null;
+  if (!canvas || doc?.pointerLockElement || !wantsMouse()) return;
+  try {
+    const r = canvas.requestPointerLock() as unknown as Promise<void> | undefined;
+    r?.catch?.(() => {
+      if (++lockFailures >= 3) lockWorks = false;
+    });
+  } catch {
+    lockWorks = false;
+  }
 }
 
 let lockWorks = true;

@@ -30,7 +30,8 @@ test("a game starts with no security policy violations", async ({ page }) => {
   await frame.evaluate(() => {
     const w = window as unknown as { __clicks: number };
     w.__clicks = 0;
-    document.addEventListener("mousedown", () => w.__clicks++, true);
+    // The engine stops mouse events on its window; pointer events go past it.
+    window.addEventListener("pointerdown", () => w.__clicks++, true);
   });
   await page.mouse.click(x, y);
   expect(await frame.evaluate(() => (window as unknown as { __clicks: number }).__clicks)).toBeGreaterThan(0);

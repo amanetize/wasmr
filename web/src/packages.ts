@@ -80,9 +80,8 @@ export function registerServiceWorker(): Promise<boolean> {
 }
 
 /**
- * Earlier versions kept games in "wasmr-v1-…" caches. Copy their game files and pieces into
- * the current caches so nothing downloads again. Copy only: an older service worker may still
- * be reading them; the new one deletes them once it takes over (sw.template.js).
+ * Copy game files and pieces from legacy "wasmr-v1-…" caches so nothing downloads again. Copy
+ * only: an older worker may still read them, and the new one deletes them after it takes over.
  */
 async function adoptLegacyCaches(): Promise<void> {
   const games = await caches.open(GAMES_CACHE);
@@ -101,8 +100,8 @@ async function adoptLegacyCaches(): Promise<void> {
 }
 
 /**
- * Before a game starts, make sure the newest service worker is in charge, so the engine files
- * it serves match this page. Nothing is running yet, so switching now interrupts nothing.
+ * Before a game starts, let the newest service worker take over so the engine files match this
+ * page. Skipped while another tab is playing.
  */
 export async function useLatestWorker(): Promise<void> {
   const reg = await navigator.serviceWorker?.getRegistration();
@@ -128,7 +127,6 @@ export async function useLatestWorker(): Promise<void> {
   await switched;
 }
 
-// ------------------------------------------------------------ site updates
 let waiting: ServiceWorker | null = null;
 const updateListeners: (() => void)[] = [];
 

@@ -88,8 +88,6 @@ export async function anyGamePlaying(): Promise<boolean> {
   return (await gamesPlaying(GAMES.map((g) => g.id))).length > 0;
 }
 
-// ------------------------------------------------------------ encoding (pure)
-
 export function toBase64(bytes: Uint8Array): string {
   let bin = "";
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -200,8 +198,6 @@ export function saveFileName(games: GameProfile[], date = new Date()): string {
   const label = games.length === 1 ? `${games[0].title} saves` : "wasmr saves";
   return `${label.replace(/[\\/:*?"<>|]/g, "")} ${day}${SAVE_EXTENSION}`;
 }
-
-// ------------------------------------------------------------ IndexedDB
 
 const request = <T>(r: IDBRequest<T>) =>
   new Promise<T>((resolve, reject) => {

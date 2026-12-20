@@ -133,8 +133,6 @@ export function actionLabel(a: Action | undefined): string {
   return a.key;
 }
 
-// ------------------------------------------------------------ mappings
-
 /** Profile shorthand: "Space", "KeyE", "mouse:left", "mouse:right" or "none". */
 type ShortAction = string;
 export interface ProfileGamepad {
@@ -198,8 +196,6 @@ export function saveMapping(game: GameProfile, m: PadMapping): void {
 export function resetMapping(game: GameProfile): void {
   localStorage.removeItem(storeKey(game.id));
 }
-
-// ------------------------------------------------------------ input
 
 export interface PadTarget {
   key(action: Extract<Action, { type: "key" }>, down: boolean): void;

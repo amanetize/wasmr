@@ -93,19 +93,27 @@ jobs:
           key: clean-scan-${{ hashFiles('runtime/catalog.sha256') }}-${{ env.CLAMAV_IMAGE }}
           lookup-only: true
 
-      # The game files come from a third party (boxedwine.org). Scan them, including inside
-      # the archives, before they are published. A detection, or a file too large to scan
-      # fully, fails the run. The image carries current signatures. The Windows runtime archive
-      # alone takes over 2 minutes (ClamAV's default per-file limit), so allow 15.
+      # Scan the downloaded game files, inside archives too, before they are published. A
+      # detection, or a file too large to scan fully, fails the run. Signatures are updated
+      # first; if the update fails, a push or pull request scans with the image's own
+      # signatures and warns, and the weekly run fails. The Windows runtime archive alone takes
+      # over 2 minutes (ClamAV's default per-file limit), so allow 15.
       - name: Malware scan (ClamAV)
         if: steps.scanned.outputs.cache-hit != 'true'
-        run: >-
-          docker run --rm -v "$PWD/runtime/downloads:/scan:ro"
-          "$CLAMAV_IMAGE"
-          clamscan --recursive --infected --scan-archive=yes --alert-exceeds-max=yes
-          --max-filesize=1000M --max-scansize=4000M --max-files=200000 --max-recursion=20
-          --max-scantime=900000
-          /scan
+        env:
+          REQUIRE_FRESH: ${{ github.event_name == 'schedule' }}
+        run: |
+          docker run --rm -e REQUIRE_FRESH -v "$PWD/runtime/downloads:/scan:ro" --entrypoint sh "$CLAMAV_IMAGE" -c '
+            set -e
+            if ! freshclam --stdout; then
+              if [ "$REQUIRE_FRESH" = true ]; then echo "Signature update failed."; exit 1; fi
+              echo "::warning title=ClamAV::Signature update failed; scanning with the signatures in the image."
+            fi
+            clamscan --version
+            clamscan --recursive --infected --scan-archive=yes --alert-exceeds-max=yes \
+              --max-filesize=1000M --max-scansize=4000M --max-files=200000 --max-recursion=20 \
+              --max-scantime=900000 /scan
+          '
 
       - name: Record the clean scan
         if: steps.scanned.outputs.cache-hit != 'true' && github.event_name != 'schedule'

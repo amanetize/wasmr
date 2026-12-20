@@ -56,6 +56,8 @@ This machine runs the engine at roughly a fifth of the speed recorded on the App
 
 After the lighter SuperTuxKart settings and the screen-shaped resolution (`b0ebd71`, 2026-12-20, same machine and browser): SuperTuxKart ran at 37 to 38 fps at 1152x720 two minutes into a race, against 30 to 35 fps at 1024x768 before, and Max Payne started at 1280x800.
 
+Frame pacing in SuperTuxKart, same machine and browser, 2026-12-20, measured over 8 to 12 s of a race with the change in [decision 26](decisions/26-streaming-buffers.md) applied in the page: before, 28 to 31 fps with a frame of about 100 ms after every three or four, 50 to 100 frames over 50 ms and stalls up to 290 ms; after, 40 to 52 fps with at most 3 frames over 50 ms and none over 67 ms.
+
 The Storage page on the same browser listed 390 MB under "Games no longer in the library", the files left from the nine removed games, which that row lets a visitor remove.
 
 Still to measure: cold starts with an empty cache, a full race or level with sound, mouse capture and saves checked, the same table in Chrome on a faster machine, CPU and RAM while playing and paused, a physical controller, and Lighthouse on all four pages.

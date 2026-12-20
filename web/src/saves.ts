@@ -55,6 +55,9 @@ export function fromBase64(text: string): Uint8Array {
   return out;
 }
 
+const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
+const isBase64 = (text: string) => text.length % 4 === 0 && BASE64.test(text);
+
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** Check a parsed save file. Throws SaveFileError with a message for the player. */
@@ -84,6 +87,7 @@ export function validateSaveFile(data: unknown, games: GameProfile[] = GAMES): S
         if (!Number.isInteger(e.mode) || !Number.isFinite(e.timestamp)) throw bad("damaged file entry");
         if (e.contents !== undefined) {
           if (typeof e.contents !== "string" || (e.kind !== "Int8Array" && e.kind !== "Uint8Array")) throw bad("damaged file entry");
+          if (!isBase64(e.contents)) throw bad("damaged file contents");
           bytes += Math.floor((e.contents.length * 3) / 4);
           if (bytes > MAX_BYTES) throw bad("too large");
         }
@@ -129,13 +133,22 @@ const request = <T>(r: IDBRequest<T>) =>
     r.onerror = () => reject(r.error);
   });
 
-async function databaseExists(name: string): Promise<boolean> {
-  return (await indexedDB.databases()).some((d) => d.name === name);
+/**
+ * Open a database only if it exists. Opening a missing one would create it, so the upgrade that
+ * creation needs is aborted, which leaves nothing behind, and the result is null.
+ */
+export function openExisting(name: string): Promise<IDBDatabase | null> {
+  return new Promise((resolve) => {
+    const req = indexedDB.open(name);
+    req.onupgradeneeded = () => req.transaction?.abort();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => resolve(null);
+  });
 }
 
 async function readDatabase(name: string): Promise<SaveDatabase | null> {
-  if (!(await databaseExists(name))) return null;
-  const db = await request(indexedDB.open(name));
+  const db = await openExisting(name);
+  if (!db) return null;
   try {
     if (!db.objectStoreNames.contains(STORE)) return null;
     const store = db.transaction(STORE, "readonly").objectStore(STORE);
@@ -155,7 +168,64 @@ async function readDatabase(name: string): Promise<SaveDatabase | null> {
   }
 }
 
-async function writeDatabase(save: SaveDatabase): Promise<void> {
+/** One file as IDBFS stores it. */
+interface StoredValue {
+  timestamp: Date;
+  mode: number;
+  contents?: Int8Array | Uint8Array;
+}
+/** A save database ready to write: every entry already decoded. */
+export interface PreparedDatabase {
+  name: string;
+  values: [path: string, value: StoredValue][];
+}
+
+/**
+ * Decode every database a restore will write, before anything is written. Each game in the file
+ * gets all of its own databases: those missing from the file are written empty.
+ */
+export function prepareRestore(file: SaveFile, games: GameProfile[] = GAMES): PreparedDatabase[] {
+  const out: PreparedDatabase[] = [];
+  for (const g of file.games) {
+    const game = games.find((x) => x.id === g.id);
+    if (!game) continue;
+    for (const name of saveDatabases(game)) {
+      const entries = g.databases.find((d) => d.name === name)?.entries ?? [];
+      const values = entries.map((e): [string, StoredValue] => {
+        const value: StoredValue = { timestamp: new Date(e.timestamp), mode: e.mode };
+        if (e.contents !== undefined) {
+          let bytes: Uint8Array;
+          try {
+            bytes = fromBase64(e.contents);
+          } catch {
+            throw new SaveFileError("This isn't a usable wasmr save file (damaged file contents).");
+          }
+          value.contents = e.kind === "Int8Array" ? new Int8Array(bytes.buffer) : bytes;
+        }
+        return [e.path, value];
+      });
+      out.push({ name, values });
+    }
+  }
+  return out;
+}
+
+/** Every stored value of a save database, or an empty list if it has none. */
+async function readValues(name: string): Promise<PreparedDatabase> {
+  const db = await openExisting(name);
+  if (!db) return { name, values: [] };
+  try {
+    if (!db.objectStoreNames.contains(STORE)) return { name, values: [] };
+    const store = db.transaction(STORE, "readonly").objectStore(STORE);
+    const [keys, values] = await Promise.all([request(store.getAllKeys()), request(store.getAll())]);
+    return { name, values: keys.map((k, i) => [String(k), values[i] as StoredValue]) };
+  } finally {
+    db.close();
+  }
+}
+
+/** Replace a database's contents in one transaction: either every entry is written or none is. */
+async function writeDatabase(save: PreparedDatabase): Promise<void> {
   const open = indexedDB.open(save.name, IDBFS_VERSION);
   open.onupgradeneeded = () => {
     const db = open.result;
@@ -164,24 +234,21 @@ async function writeDatabase(save: SaveDatabase): Promise<void> {
   const db = await request(open);
   try {
     const tx = db.transaction(STORE, "readwrite");
-    const store = tx.objectStore(STORE);
-    store.clear();
-    for (const e of save.entries) {
-      const value: { timestamp: Date; mode: number; contents?: Int8Array | Uint8Array } = {
-        timestamp: new Date(e.timestamp),
-        mode: e.mode,
-      };
-      if (e.contents !== undefined) {
-        const bytes = fromBase64(e.contents);
-        value.contents = e.kind === "Int8Array" ? new Int8Array(bytes.buffer) : bytes;
-      }
-      store.put(value, e.path);
-    }
-    await new Promise<void>((resolve, reject) => {
+    const done = new Promise<void>((resolve, reject) => {
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error ?? new Error("aborted"));
     });
+    try {
+      const store = tx.objectStore(STORE);
+      store.clear();
+      for (const [path, value] of save.values) store.put(value, path);
+    } catch (e) {
+      tx.abort();
+      await done.catch(() => {});
+      throw e;
+    }
+    await done;
   } finally {
     db.close();
   }
@@ -204,15 +271,22 @@ export async function exportSaves(games: GameProfile[]): Promise<{ blob: Blob; n
   return { blob, name: saveFileName(games), games: saved };
 }
 
-/** Replace the saves of every game in the file (each game's own databases only). */
+/**
+ * Replace the saves of every game in the file (each game's own databases only). Everything is
+ * decoded first; if a database then fails to write, the ones already written are put back.
+ */
 export async function restoreSaves(file: SaveFile): Promise<void> {
-  for (const g of file.games) {
-    const game = GAMES.find((x) => x.id === g.id);
-    if (!game) continue;
-    for (const name of saveDatabases(game)) {
-      const db = g.databases.find((d) => d.name === name);
-      await writeDatabase(db ?? { name, entries: [] });
+  const prepared = prepareRestore(file);
+  const before = await Promise.all(prepared.map((d) => readValues(d.name)));
+  const written: PreparedDatabase[] = [];
+  try {
+    for (const d of prepared) {
+      await writeDatabase(d);
+      written.push(d);
     }
+  } catch {
+    for (const d of written) await writeDatabase(before[prepared.indexOf(d)]).catch(() => {});
+    throw new SaveFileError("The saves couldn't be restored, so your current saves were kept. Try again.");
   }
 }
 

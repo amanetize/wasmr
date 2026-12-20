@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { GAMES, saveDatabases } from "./catalog";
-import { decodeSaveFile, encodeSaveFile, fromBase64, SaveFileError, saveFileName, toBase64, validateSaveFile } from "./saves";
+import {
+  decodeSaveFile,
+  encodeSaveFile,
+  fromBase64,
+  prepareRestore,
+  SaveFileError,
+  saveFileName,
+  toBase64,
+  validateSaveFile,
+} from "./saves";
 
 const game = GAMES.find((g) => g.id === "halflife")!;
 const [root] = saveDatabases(game);
@@ -47,12 +56,28 @@ describe("save files", () => {
       (f) => (f.games[0].databases[0].entries[0].path = `${root}/../../x`),
       (f) => ((f as { format: string }).format = "zip"),
       (f) => (f.games[0].databases[0].entries[0].kind = "Float64Array"),
+      (f) => (f.games[0].databases[0].entries[0].contents = "!!!not base64"),
+      (f) => (f.games[0].databases[0].entries[0].contents = "AQID="),
     ];
     for (const mutate of cases) {
       const f = good();
       mutate(f);
       expect(() => validateSaveFile(f)).toThrow(SaveFileError);
     }
+  });
+  it("decodes every entry of every database before a restore writes anything", () => {
+    const prepared = prepareRestore(validateSaveFile(good()));
+    expect(prepared.map((d) => d.name)).toEqual(saveDatabases(game));
+    const [path, value] = prepared[0].values[0];
+    expect(path).toBe(`${root}/save/slot1.sav`);
+    expect([...(value.contents ?? [])]).toEqual([1, 2, 3]);
+    expect(value.timestamp.getTime()).toBe(1);
+    expect(prepared.slice(1).every((d) => d.values.length === 0)).toBe(true);
+  });
+  it("refuses to prepare a restore whose contents can't be decoded", () => {
+    const f = good();
+    f.games[0].databases[0].entries.push({ ...f.games[0].databases[0].entries[0], path: `${root}/b`, contents: "!!!!" });
+    expect(() => prepareRestore(f as never)).toThrow(SaveFileError);
   });
   it("rejects files that aren't gzip JSON", async () => {
     await expect(decodeSaveFile(new Blob(["hello"]))).rejects.toThrow(SaveFileError);

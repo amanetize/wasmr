@@ -34,7 +34,8 @@
     "program": "oolite.exe",
     "args": "-nosplash -noshaders",
     "resolution": "1024x768",
-    "bpp": 32
+    "bpp": 32,
+    "registry": "gdi"
   },
   "ready": {
     "after": "Showing Window",

@@ -56,6 +56,12 @@ Measured on the live site, https://wasmr.pages.dev, on 2026-12-20 at commit `b6b
 
 This machine runs the engine at roughly a fifth of the speed recorded on the Apple M4 Pro reference (600 to 1,650 MIPS in the Phase 2 runs below), so these are low-end numbers.
 
+After the lighter SuperTuxKart settings and the screen-shaped resolution (`b0ebd71`, 2026-12-20, same machine and browser): SuperTuxKart ran at 37 to 38 fps at 1152x720 two minutes into a race, against 30 to 35 fps at 1024x768 before, and Max Payne started at 1280x800.
+
+## Windows
+
+Every pull request and push to `main` also stages the site on a GitHub Windows runner and runs the page, start, save and controller browser tests in Google Chrome and Microsoft Edge (`windows` job in [`deploy.yml`](../.github/workflows/deploy.yml)). The runners have no GPU and draw WebGL in software, so this checks that wasmr works on Windows, not how fast. All speed numbers on this page come from the Mac above.
+
 The Storage page on the same browser listed 390 MB under "Games no longer in the library", the files left from the nine removed games, which the new row lets a visitor remove.
 
 Still to measure: cold starts with an empty cache, a full race or level with sound, mouse capture and saves checked, the same table in Chrome on a faster machine, CPU and RAM while playing and paused, a physical controller, and Lighthouse on all four pages.

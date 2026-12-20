@@ -47,7 +47,7 @@ Measured, dated and sourced in [docs/results.md](docs/results.md). A few of them
 - Deployed site: 134 files, 502 MiB, largest file 16 MiB against Pages' 25 MiB limit (deploy run 29, 2026-12-20).
 - Two security audits, each with a separate verifier pass. Audit 001: 8 of 15 candidates confirmed, all fixed. Audit 002: 5 of 20 confirmed, all fixed; two hardening items wait on a repository or Sentry setting ([audits](docs/audits/README.md)).
 
-Per-game warm starts on a low-end Intel Mac in Brave: 37 s (Caesar III) to 118 s (SuperTuxKart), at 20 to 57 frames per second; the full table and what is still to measure are in [results](docs/results.md).
+Runs in Chrome and Edge on Windows, checked in CI on every change. Speed is measured on a Mac only. Per-game warm starts on a low-end Intel Mac in Brave: 37 s (Caesar III) to 118 s (SuperTuxKart), at 20 to 57 frames per second; the full table and what is still to measure are in [results](docs/results.md).
 
 ## Documentation
 
@@ -79,7 +79,7 @@ This serves the site at http://127.0.0.1:8080 with the same files and headers as
 | `npm run e2e` | Playwright tests in Chrome: pages, downloads (cold, interrupted, warm), saves, controller, offline page, security policy |
 | `npm run format` | Biome formatting |
 
-Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): checks, download and verification of the game files, a malware scan, browser tests, a check against Cloudflare Pages' limits, and a deploy with Wrangler. Pull requests run the same checks without deploying.
+Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): checks, download and verification of the game files, a malware scan, browser tests on Linux and, in Chrome and Edge, on Windows, a check against Cloudflare Pages' limits, and a deploy with Wrangler. Pull requests run the same checks without deploying.
 
 ### Error reports (optional)
 

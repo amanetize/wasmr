@@ -93,6 +93,8 @@ jobs:
           path: runtime/downloads
           key: game-files-${{ hashFiles('runtime/catalog.sha256') }}
           restore-keys: game-files-
+          # The Windows job reads the same cache, so the files are downloaded once.
+          enableCrossOsArchive: true
 
       - name: Download and verify game files
         env:
@@ -179,8 +181,73 @@ jobs:
           if-no-files-found: error
           compression-level: 0 # the pieces are zip data already
 
+  # The same site, staged on Windows, opened in Chrome and Edge. The runners have no GPU, so this
+  # checks that pages work and games start, save and take controller input there, not speed.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        working-directory: web
+        run: npm ci --ignore-scripts
+
+      - name: List the catalog's game files
+        run: |
+          mkdir -p runtime
+          node scripts/package.mjs --hashes > runtime/catalog.sha256
+
+      - name: Restore downloaded game files
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: runtime/downloads
+          key: game-files-${{ hashFiles('runtime/catalog.sha256') }}
+          restore-keys: game-files-
+          enableCrossOsArchive: true
+
+      # Checksums are verified here too. The build job scans the same pinned files for malware.
+      - name: Download and verify game files
+        env:
+          WASMR_MIRROR: https://github.com/${{ github.repository }}/releases/download/game-files/
+        run: node scripts/package.mjs --download --cache runtime/downloads --out runtime/packages
+
+      - name: Stage the site
+        run: |
+          scripts/stage-site.sh deploy
+          mv runtime/packages deploy/packages
+
+      # Pages, a game starting, saves and the controller. The longest play tests run on Linux only.
+      - name: Browser tests (installed Chrome and Edge)
+        working-directory: web
+        env:
+          WASMR_SITE: ../deploy
+          WASMR_BROWSERS: chrome,msedge
+          # Reading and writing the game files is several times slower here than on Linux.
+          WASMR_SLOW: 4
+        run: npx playwright test smoke.spec.ts pages.spec.ts saves.spec.ts gamepad.spec.ts --grep-invert "after Restart"
+
+      - name: Keep the test report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-windows
+          path: web/playwright-report
+          retention-days: 7
+
   deploy:
-    needs: build
+    needs: [build, windows]
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20

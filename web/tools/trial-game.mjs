@@ -4,7 +4,8 @@
 // on a machine without a screen, such as a CI runner. The site must already be served.
 //
 // Usage: node tools/trial-game.mjs <game id> <out dir> [--base http://127.0.0.1:8090]
-//        [--minutes 6] [--keys Space,Enter] [--annotate]
+//        [--minutes 6] [--settle 60] [--keys Space,Enter] [--annotate]
+// --settle: seconds to watch the running game, with a screenshot each minute, before any key.
 // --keys: keys pressed one at a time, 8 s apart, once the game is running, with a screenshot
 //         after each. --annotate: also print the results as GitHub Actions notices, so they
 //         can be read from the run's annotations. A notice holds about 4 KB, so each
@@ -26,6 +27,7 @@ if (!id || !out) {
 const base = opt("--base", "http://127.0.0.1:8090");
 const minutes = Number(opt("--minutes", "6"));
 const keys = (opt("--keys", "") || "").split(",").filter(Boolean);
+const settle = Number(opt("--settle", "60"));
 const annotate = args.includes("--annotate");
 mkdirSync(out, { recursive: true });
 
@@ -97,7 +99,7 @@ async function screenshot(label) {
     const text = await describe(buf).catch((e) => `not described: ${e.message}`);
     writeFileSync(join(out, `${name}.txt`), text);
     shots.push({ name, text });
-    mark(`screenshot ${name}`);
+    mark(`screenshot ${name}: ${text.split("\n")[0]}`);
   } catch (e) {
     mark(`screenshot ${name} failed: ${e.message}`);
   }
@@ -139,9 +141,12 @@ while (Date.now() < deadline) {
 }
 
 if (running) {
-  for (const wait of [3000, 20000, 40000]) {
-    await page.waitForTimeout(wait);
+  await page.waitForTimeout(3000);
+  await screenshot("running");
+  for (let left = settle; left > 0; left -= 60) {
+    await page.waitForTimeout(Math.min(60, left) * 1000);
     await screenshot("running");
+    mark(`emulator speed: ${(await engineLog()).match(/\[MIPS\][^\n]*/g)?.at(-1) ?? "not reported"}`);
   }
   await page.locator("iframe.engine").click();
   for (const key of keys) {

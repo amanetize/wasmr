@@ -158,7 +158,7 @@ jobs:
 
       - name: Start the game in Chrome
         working-directory: web
-        run: node tools/trial-game.mjs oolite ../trial --minutes 8 --keys Space,Space,F1 --annotate
+        run: node tools/trial-game.mjs oolite ../trial --minutes 6 --settle 360 --keys Space,Space,F1 --annotate
 
       - name: Keep the screenshots and logs
         if: always()

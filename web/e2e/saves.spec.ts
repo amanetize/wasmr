@@ -92,7 +92,8 @@ test("saves export from a game page and import back, and restore from a full bac
   await (await backupDl).saveAs(backup);
   await wipe(page, DB);
   await page.locator("#restore-file").setInputFiles(backup);
-  await Promise.all([page.waitForEvent("load"), page.getByRole("button", { name: "Replace saves" }).click()]);
+  await page.getByRole("button", { name: "Replace saves" }).click();
+  await expect(page.getByText(/^Restored saves for /)).toBeVisible();
   await expect.poll(() => entries(page, DB)).toBe(before);
 });
 

@@ -1,5 +1,6 @@
 # Test, then deploy to Cloudflare Pages (wasmr.pages.dev) on every push to main.
-# Pull requests run the same checks without deploying.
+# Pull requests run the same checks without deploying. A weekly run repeats the checks and
+# the malware scan on main without deploying.
 #
 # Needs two repository secrets (Settings → Secrets and variables → Actions):
 #   CLOUDFLARE_API_TOKEN   a token with the "Cloudflare Pages: Edit" permission
@@ -22,6 +23,8 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: "41 3 * * 1" # Mondays 03:41 UTC: malware scan with this week's signatures
 
 permissions:
   contents: read
@@ -32,6 +35,7 @@ concurrency:
 
 env:
   PAGES_PROJECT: wasmr
+  CLAMAV_IMAGE: clamav/clamav:stable@sha256:46eb6eaa5c37f92e472b9347090a5bb09f6d2ed57a0fce36af0843ddea98eddd
 
 jobs:
   build:
@@ -56,32 +60,63 @@ jobs:
         working-directory: web
         run: npm run check
 
+      # One line per game file: its pinned SHA-256 and name. The download cache and the record
+      # of a clean scan are keyed on this list, so editing a profile's text reuses both.
+      - name: List the catalog's game files
+        run: |
+          mkdir -p runtime
+          node scripts/package.mjs --hashes | tee runtime/catalog.sha256
+
       - name: Restore downloaded game files
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: runtime/downloads
-          key: boxedwine-sources-${{ hashFiles('web/src/runtime.json', 'profiles/*.json') }}
-          restore-keys: boxedwine-sources-
+          key: game-files-${{ hashFiles('runtime/catalog.sha256') }}
+          restore-keys: game-files-
 
       - name: Download and verify game files
         env:
           # boxedwine.org refuses GitHub's machines, so the files come from this repository's
           # "game-files" release first. Checksums are verified whichever source answers.
           WASMR_MIRROR: https://github.com/${{ github.repository }}/releases/download/game-files/
-        run: node scripts/package.mjs --download --cache runtime/downloads --out runtime/packages
+        run: node scripts/package.mjs --download --prune --cache runtime/downloads --out runtime/packages
+
+      # The files are pinned by SHA-256, so a scan of the same files with the same scanner gives
+      # the same answer. Skip it when these exact files were already scanned clean; the weekly
+      # run always scans.
+      - name: Look for an earlier clean scan of these files
+        id: scanned
+        if: github.event_name != 'schedule'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: runtime/clean-scan
+          key: clean-scan-${{ hashFiles('runtime/catalog.sha256') }}-${{ env.CLAMAV_IMAGE }}
+          lookup-only: true
 
       # The game files come from a third party (boxedwine.org). Scan them, including inside
       # the archives, before they are published. A detection, or a file too large to scan
       # fully, fails the run. The image carries current signatures. The Windows runtime archive
       # alone takes over 2 minutes (ClamAV's default per-file limit), so allow 15.
       - name: Malware scan (ClamAV)
+        if: steps.scanned.outputs.cache-hit != 'true'
         run: >-
           docker run --rm -v "$PWD/runtime/downloads:/scan:ro"
-          clamav/clamav:stable@sha256:46eb6eaa5c37f92e472b9347090a5bb09f6d2ed57a0fce36af0843ddea98eddd
+          "$CLAMAV_IMAGE"
           clamscan --recursive --infected --scan-archive=yes --alert-exceeds-max=yes
           --max-filesize=1000M --max-scansize=4000M --max-files=200000 --max-recursion=20
           --max-scantime=900000
           /scan
+
+      - name: Record the clean scan
+        if: steps.scanned.outputs.cache-hit != 'true' && github.event_name != 'schedule'
+        run: mkdir -p runtime/clean-scan && cp runtime/catalog.sha256 runtime/clean-scan/
+
+      - name: Save the clean scan record
+        if: steps.scanned.outputs.cache-hit != 'true' && github.event_name != 'schedule'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: runtime/clean-scan
+          key: clean-scan-${{ hashFiles('runtime/catalog.sha256') }}-${{ env.CLAMAV_IMAGE }}
 
       - name: Browser tests (installed Google Chrome)
         working-directory: web
@@ -105,7 +140,7 @@ jobs:
           node scripts/check-deploy.mjs deploy
 
       - name: Keep the staged site for the deploy job
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site
@@ -115,7 +150,7 @@ jobs:
 
   deploy:
     needs: build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:

@@ -49,7 +49,7 @@ function sitemap(): Plugin {
 
 export default defineConfig({
   plugins: [serviceWorker(), sitemap()],
-  test: { include: ["src/**/*.test.ts"], environment: "node" },
+  test: { include: ["src/**/*.test.ts", "test/**/*.test.ts"], environment: "node" },
   build: {
     outDir: "dist",
     emptyOutDir: true,

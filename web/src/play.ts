@@ -62,7 +62,6 @@ let lastDevice: Record<string, unknown> | null = null;
 let paused = false;
 let muted = false;
 let lastInput = Date.now();
-let idleTimer = 0;
 let pollTimer = 0;
 let crashTimer = 0;
 let toastTimer = 0;
@@ -735,8 +734,7 @@ async function main(): Promise<void> {
 
   holdPlayLock(game.id);
   startEngine();
-  idleTimer = window.setInterval(idleCheck, 5000);
-  void idleTimer;
+  window.setInterval(idleCheck, 5000);
 }
 
 void main();

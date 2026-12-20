@@ -70,7 +70,7 @@ self.addEventListener("fetch", (event) => {
       const hit = await cache.match(url.pathname);
       if (hit) return hit;
       const res = await fetch(req);
-      if (res.ok) cache.put(url.pathname, res.clone());
+      if (res.ok) event.waitUntil(cache.put(url.pathname, res.clone()));
       return res;
     })(),
   );

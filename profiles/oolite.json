@@ -1,0 +1,106 @@
+{
+  "id": "oolite",
+  "order": 5,
+  "title": "Oolite",
+  "edition": "1.88",
+  "year": 2017,
+  "genre": "Open-world space game",
+  "developer": "Giles C Williams and the Oolite community",
+  "tagline": "Trade, fight and explore a whole galaxy from the cockpit of a Cobra Mk III.",
+  "description": "An open-world space game in the spirit of Elite. Fly between star systems, buy low and sell high, take on pirates or become one, and upgrade your ship as your reputation grows. Open source: code under the GPL, art under the GPL or Creative Commons BY-NC-SA.",
+  "boxart": {
+    "src": "boxart/oolite.jpg",
+    "width": 800,
+    "height": 1142,
+    "credit": "Box art: made for wasmr from the Oolite logo in the game's splash image (Oolite community, GPL v2 or CC BY-NC-SA 3.0)"
+  },
+  "keyart": {
+    "src": "keyart/oolite.jpg",
+    "width": 1600,
+    "height": 740,
+    "position": "50% 50%",
+    "credit": "Background: the Oolite logo from the game's splash image (Oolite community, GPL v2 or CC BY-NC-SA 3.0)"
+  },
+  "accent": "#2f6fb0",
+  "package": {
+    "file": "oolite-1.88-wasmr1.zip",
+    "mount": "app",
+    "bytes": 105111826,
+    "sha256": "2fa09c93da36095cbf2aab94167a032f96d1edd867cf49be1e95ec5d01d87c08",
+    "source": "https://github.com/amanetize/wasmr/releases/download/game-files/oolite-1.88-wasmr1.zip",
+    "version": "1"
+  },
+  "launch": {
+    "program": "oolite.exe",
+    "args": "-nosplash -noshaders",
+    "resolution": "1024x768",
+    "bpp": 32
+  },
+  "ready": {
+    "after": "Showing Window",
+    "occurrences": 1,
+    "delayMs": 5000
+  },
+  "controls": [
+    [
+      "Arrow keys",
+      "Pitch and roll"
+    ],
+    [
+      "W / S",
+      "Speed up, slow down"
+    ],
+    [
+      "A",
+      "Fire laser"
+    ],
+    [
+      "T / M",
+      "Target and fire missile"
+    ],
+    [
+      "J",
+      "Torus jump drive"
+    ],
+    [
+      "H",
+      "Hyperspace to the chosen system"
+    ],
+    [
+      "F1 to F8",
+      "Launch and game screens"
+    ],
+    [
+      "P",
+      "Pause"
+    ]
+  ],
+  "notes": "Starts at the title screen in a 1024x768 window. Press Space to begin; the game is played with the keyboard.",
+  "requirements": {
+    "cpuScore": 0.6,
+    "memoryGB": 4
+  },
+  "status": "tested",
+  "controller": "partial",
+  "mouse": "free",
+  "gamepad": {
+    "buttons": {
+      "RT": "KeyW",
+      "LT": "KeyS",
+      "A": "KeyA",
+      "B": "KeyM",
+      "X": "KeyT",
+      "Y": "KeyJ",
+      "LB": "Comma",
+      "RB": "Period",
+      "Start": "KeyP",
+      "Back": "F1",
+      "Up": "ArrowUp",
+      "Down": "ArrowDown",
+      "Left": "ArrowLeft",
+      "Right": "ArrowRight"
+    },
+    "leftStick": "arrows",
+    "rightStick": "none"
+  }
+}

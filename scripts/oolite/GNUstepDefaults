@@ -1,0 +1,12 @@
+{
+    NSGlobalDomain = {
+    };
+    oolite.exe = {
+    display_width = 1024;
+    display_height = 768;
+    fullscreen = NO;
+    "reduced-detail-graphics" = YES;
+    "shader-effects-level" = 1;
+    "wireframe-graphics" = NO;
+    };
+}

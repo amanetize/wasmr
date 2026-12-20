@@ -3,8 +3,10 @@
 # A profile pins each package's SHA-256, so a package changes only with a reviewed profile change.
 #
 # SuperTuxKart: the official 32-bit Windows installer, trimmed to a small demo
-# (scripts/repack-supertuxkart.sh). Any branch can build it; only main publishes it, and an
-# existing release file is never replaced.
+# (scripts/repack-supertuxkart.sh). Oolite: the official 32-bit Windows installer, unpacked
+# (scripts/repack-oolite.sh). Any branch can build them; only main publishes them, and an
+# existing release file is never replaced. On other branches the new package is also started in
+# Chrome (web/tools/trial-game.mjs), because the deploy checks can only fetch published packages.
 name: Game packages
 
 on:
@@ -15,6 +17,10 @@ on:
       - scripts/trim-supertuxkart.py
       - .github/workflows/game-packages.yml
       - scripts/supertuxkart/**
+      - scripts/repack-oolite.sh
+      - scripts/oolite/**
+      - profiles/oolite.json
+      - web/tools/trial-game.mjs
 
 permissions:
   contents: read
@@ -68,6 +74,115 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: supertuxkart
+
+      - name: Publish (only if the release doesn't have it yet)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          assets=$(gh release view game-files --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          if grep -qx "$NAME" <<< "$assets"; then
+            echo "$NAME is already published; not replacing it."
+          else
+            gh release upload game-files "$NAME" --repo "$GITHUB_REPOSITORY"
+          fi
+
+  oolite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NAME: oolite-1.88-wasmr1.zip
+      INSTALLER: https://github.com/OoliteProject/oolite/releases/download/1.88/Oolite-1.88_x86.exe
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q p7zip-full zip
+
+      - name: Build
+        run: |
+          curl -fsSL --retry 3 -o installer.exe "$INSTALLER"
+          scripts/repack-oolite.sh installer.exe "$NAME"
+          echo "::notice title=$NAME::sha256 $(sha256sum "$NAME" | cut -d' ' -f1) bytes $(stat -c %s "$NAME")"
+
+      - name: Keep the package for the next jobs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: oolite
+          path: ${{ env.NAME }}
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
+
+  # Start the new package in Chrome before it is published: download, start Windows, start the
+  # game, then screenshots and the engine log (kept as an artifact and printed as notices).
+  trial-oolite:
+    needs: oolite
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NAME: oolite-1.88-wasmr1.zip
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        working-directory: web
+        run: npm ci --ignore-scripts
+
+      - name: Get the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: oolite
+          path: runtime/downloads
+
+      - name: Download the Windows runtime and split the files into pieces
+        env:
+          WASMR_MIRROR: https://github.com/${{ github.repository }}/releases/download/game-files/
+        run: node scripts/package.mjs --download --only oolite --cache runtime/downloads --out runtime/packages
+
+      - name: Stage and serve the site
+        run: |
+          scripts/stage-site.sh deploy --link runtime/packages
+          node scripts/static-server.mjs --root deploy --port 8090 &
+          for i in $(seq 30); do curl -fs http://127.0.0.1:8090/ >/dev/null && break; sleep 1; done
+
+      - name: Start the game in Chrome
+        working-directory: web
+        run: node tools/trial-game.mjs oolite ../trial --minutes 8 --keys Space,F1 --annotate
+
+      - name: Keep the screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trial-oolite
+          path: trial
+          retention-days: 7
+          if-no-files-found: ignore
+
+  publish-oolite:
+    needs: oolite
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # upload to the game-files release
+    env:
+      NAME: oolite-1.88-wasmr1.zip
+    steps:
+      - name: Get the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: oolite
 
       - name: Publish (only if the release doesn't have it yet)
         env:

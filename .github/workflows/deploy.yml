@@ -36,7 +36,8 @@ defaults:
 
 concurrency:
   group: deploy-${{ github.ref }}
-  cancel-in-progress: false
+  # A newer push to a pull request replaces its running checks; runs on main always finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   PAGES_PROJECT: wasmr
@@ -71,6 +72,18 @@ jobs:
         run: |
           mkdir -p runtime
           node scripts/package.mjs --hashes | tee runtime/catalog.sha256
+
+      # The public game-files release should hold only files the catalog downloads.
+      - name: Check the game-files release for unused files
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          assets=$(gh release view game-files --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | sort -u)
+          used=$({ jq -r .source web/src/runtime.json; jq -r .package.source profiles/*.json; } | xargs -n1 basename | sort -u)
+          for name in $(comm -23 <(echo "$assets") <(echo "$used")); do
+            echo "::warning title=Unused release file::$name is in the game-files release but no catalog item downloads it."
+          done
 
       - name: Restore downloaded game files
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -162,6 +175,7 @@ jobs:
           path: deploy
           retention-days: 1
           if-no-files-found: error
+          compression-level: 0 # the pieces are zip data already
 
   deploy:
     needs: build

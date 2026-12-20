@@ -61,8 +61,10 @@ let shot = 0;
 const shots = [];
 
 /** Describe a screenshot in text: mean brightness, share of non-black pixels and a 64x24 map. */
+// A blank page of its own, outside the site's Content Security Policy, which blocks data: fetches.
+const scratch = await context.newPage();
 async function describe(buf) {
-  return page.evaluate(async (b64) => {
+  return scratch.evaluate(async (b64) => {
     const img = await createImageBitmap(await (await fetch(`data:image/jpeg;base64,${b64}`)).blob());
     const W = 64, H = 24;
     const c = new OffscreenCanvas(W, H);

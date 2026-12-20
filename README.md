@@ -37,12 +37,12 @@ Nine simpler games were tried and removed because they looked dated next to thes
 
 Measured, dated and sourced in [docs/results.md](docs/results.md). A few of them:
 
-- Unit tests: 31 passing on `main` at `545a019` (2026-12-20); this round's fix branches add more, see CI for the merged count.
+- Tests: 74 unit tests and 32 browser tests pass on `main` at `b6b1bf6` (2026-12-20); 31 unit tests before this audit round.
 - A hidden game pauses after 30 s: Max Payne dropped from 105% CPU to 4.7% (2026-12-19).
 - Deployed site: 134 files, 502 MiB, largest file 16 MiB against Pages' 25 MiB limit (deploy run 29, 2026-12-20).
 - Two security audits, each with a separate verifier pass. Audit 001: 8 of 15 candidates confirmed, all fixed. Audit 002: 5 of 20 confirmed, all fixed; two hardening items wait on a repository or Sentry setting ([audits](docs/audits/README.md)).
 
-Per-game start times and frame rates on the live site are still to be measured; the table is in [results](docs/results.md).
+Per-game warm starts on a low-end Intel Mac in Brave: 37 s (Caesar III) to 118 s (SuperTuxKart), at 20 to 57 frames per second; the full table and what is still to measure are in [results](docs/results.md).
 
 ## Documentation
 

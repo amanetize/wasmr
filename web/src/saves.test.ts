@@ -1,10 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { GAMES, saveDatabases } from "./catalog";
 import {
   decodeSaveFile,
   encodeSaveFile,
   fromBase64,
+  gamesPlaying,
   prepareRestore,
+  restoreSaves,
   SaveFileError,
   saveFileName,
   toBase64,
@@ -85,5 +87,27 @@ describe("save files", () => {
   it("names files after the game and date", () => {
     expect(saveFileName([game], new Date("2026-12-19T10:00:00Z"))).toBe("Half-Life: Uplink saves 2026-12-19.wasmrsave".replace(":", ""));
     expect(saveFileName(GAMES, new Date("2026-12-19T10:00:00Z"))).toBe("wasmr saves 2026-12-19.wasmrsave");
+  });
+});
+
+describe("play lock", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const lockedFor = (...ids: string[]) =>
+    vi.stubGlobal("navigator", {
+      locks: { query: async () => ({ held: ids.map((id) => ({ name: `wasmr-play-${id}`, mode: "shared" })), pending: [] }) },
+    });
+
+  it("lists the games running in another tab", async () => {
+    lockedFor("halflife");
+    expect(await gamesPlaying(["halflife", "caesar3"])).toEqual(["halflife"]);
+  });
+  it("refuses a restore while one of its games is running, before touching any database", async () => {
+    lockedFor("halflife");
+    vi.stubGlobal("indexedDB", undefined);
+    await expect(restoreSaves(validateSaveFile(good()))).rejects.toThrow(/Close the tab where Half-Life/);
+  });
+  it("treats a browser without Web Locks as nothing running", async () => {
+    vi.stubGlobal("navigator", {});
+    expect(await gamesPlaying(["halflife"])).toEqual([]);
   });
 });

@@ -7,6 +7,7 @@ import { el, formatBytes, formatDuration } from "./format";
 import { firstPad, loadMapping, PadInput } from "./gamepad";
 import { picture } from "./images";
 import { cachedBytes, ensureFiles, isCached, registerServiceWorker, useLatestWorker } from "./packages";
+import { holdPlayLock } from "./saves";
 import { sessionTracker } from "./stats";
 
 initErrorReporting("play");
@@ -652,6 +653,7 @@ async function main(): Promise<void> {
   setBar(1);
   detail.textContent = have === total ? "Installed on this computer." : "Download complete. Kept on this computer for next time.";
 
+  holdPlayLock(game.id);
   startEngine();
   idleTimer = window.setInterval(idleCheck, 5000);
   void idleTimer;

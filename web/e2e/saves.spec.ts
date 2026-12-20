@@ -132,3 +132,24 @@ test("a backup with damaged contents is refused and the saves stay as they were"
   await expect(page.locator("#saves-result")).toContainText("damaged");
   expect(await entries(page, DB)).toBe(2);
 });
+
+test("saves can't be replaced while the game runs in another tab", async ({ page, context }, info) => {
+  test.setTimeout(240_000);
+  await page.goto("/game?game=halflife");
+  await wipe(page, DB);
+  await seed(page, DB, 1);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export saves" }).click();
+  const file = info.outputPath("halflife.wasmrsave");
+  await (await download).saveAs(file);
+  await seed(page, DB, 2);
+
+  const playing = await context.newPage();
+  await playing.goto("/play?game=halflife");
+  await expect(playing.locator(".step").nth(3)).toHaveClass(/active|done/, { timeout: 180_000 });
+
+  await page.locator("#import-file").setInputFiles(file);
+  await page.getByRole("button", { name: "Replace saves" }).click();
+  await expect(page.locator("#saves-result")).toContainText("Close the tab where Half-Life: Uplink is running");
+  await playing.close();
+});

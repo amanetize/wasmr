@@ -40,6 +40,47 @@ export interface SaveFile {
 /** A save file that can't be used; the message is shown to the player. */
 export class SaveFileError extends Error {}
 
+/**
+ * The play page holds a shared Web Lock per game while that game runs. A running engine keeps
+ * its saves in memory and writes them back over anything restored meanwhile, so other pages
+ * check the lock before they change a game's saves.
+ */
+export const playLockName = (id: string) => `wasmr-play-${id}`;
+
+/** Hold the play lock for a game while this page is shown. */
+export function holdPlayLock(id: string): void {
+  if (!navigator.locks) return;
+  const hold = () =>
+    navigator.locks
+      .request(
+        playLockName(id),
+        { mode: "shared" },
+        () => new Promise<void>((release) => addEventListener("pagehide", () => release(), { once: true })),
+      )
+      .catch(() => {});
+  void hold();
+  addEventListener("pageshow", (e) => {
+    if (e.persisted) void hold();
+  });
+}
+
+/** The games, of those given, that are running in a tab of this browser. */
+export async function gamesPlaying(ids: string[]): Promise<string[]> {
+  if (!navigator.locks?.query) return [];
+  try {
+    const { held = [], pending = [] } = await navigator.locks.query();
+    const names = new Set([...held, ...pending].map((l) => l.name));
+    return ids.filter((id) => names.has(playLockName(id)));
+  } catch {
+    return [];
+  }
+}
+
+/** True if any game is running in a tab of this browser. */
+export async function anyGamePlaying(): Promise<boolean> {
+  return (await gamesPlaying(GAMES.map((g) => g.id))).length > 0;
+}
+
 // ------------------------------------------------------------ encoding (pure)
 
 export function toBase64(bytes: Uint8Array): string {
@@ -272,11 +313,17 @@ export async function exportSaves(games: GameProfile[]): Promise<{ blob: Blob; n
 }
 
 /**
- * Replace the saves of every game in the file (each game's own databases only). Everything is
- * decoded first; if a database then fails to write, the ones already written are put back.
+ * Replace the saves of every game in the file (each game's own databases only). Refused while one
+ * of those games runs in another tab. Everything is decoded first; if a database then fails to
+ * write, the ones already written are put back.
  */
 export async function restoreSaves(file: SaveFile): Promise<void> {
   const prepared = prepareRestore(file);
+  const playing = await gamesPlaying(file.games.map((g) => g.id));
+  if (playing.length) {
+    const titles = playing.map((id) => GAMES.find((g) => g.id === id)?.title ?? id).join(" and ");
+    throw new SaveFileError(`Close the tab where ${titles} is running, then try again. Nothing was changed.`);
+  }
   const before = await Promise.all(prepared.map((d) => readValues(d.name)));
   const written: PreparedDatabase[] = [];
   try {

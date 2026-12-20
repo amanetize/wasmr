@@ -6,6 +6,7 @@
 
 import { type PackageFile, piecesUrl } from "./catalog";
 import { readObjectMap } from "./local";
+import { anyGamePlaying } from "./saves";
 import { GAMES_CACHE, PIECES_CACHE } from "./version";
 
 export type FileSpec = PackageFile;
@@ -117,6 +118,8 @@ export async function useLatestWorker(): Promise<void> {
     });
   }
   if (next.state !== "installed") return;
+  // A game in another tab is served by the current worker; leave the switch to the reload prompt.
+  if (await anyGamePlaying()) return;
   const switched = new Promise<void>((resolve) => {
     navigator.serviceWorker.addEventListener("controllerchange", () => resolve(), { once: true });
     setTimeout(resolve, 10_000);

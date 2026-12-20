@@ -158,9 +158,13 @@ jobs:
 
       - name: Start the game in Chrome
         working-directory: web
-        run: |
-          node tools/trial-game.mjs oolite ../trial --minutes 6 --settle 120 --keys Space,Space,F1 --annotate
-          node tools/trial-game.mjs halflife ../trial-halflife --minutes 4 --settle 60 --annotate
+        run: node tools/trial-game.mjs oolite ../trial --minutes 6 --settle 120 --keys Space,Space,F1 --annotate
+
+      # A game known to work, for comparison with what the new one shows.
+      - name: Start Half-Life in Chrome, for reference
+        if: always()
+        working-directory: web
+        run: node tools/trial-game.mjs halflife ../trial/halflife --minutes 4 --settle 60 --annotate
 
       - name: Keep the screenshots and logs
         if: always()

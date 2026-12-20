@@ -39,12 +39,12 @@ for f in os.listdir(os.path.join(d, "replay")):
 base_roots = [os.path.join(d, x) for x in ("tracks", "karts", "models", "gui", "skins", "gfx", "shaders", "challenges", "grandprix")] + \
     [os.path.join(d, f) for f in os.listdir(d) if f.endswith('.xml')] + [os.path.join(dst, "supertuxkart.exe")]
 refs = gather(base_roots)
-# library objects: keep those named in refs; then add their strings
+# Library objects: keep the ones named in refs, then add their strings.
 lib = os.path.join(d, "library")
 for n in os.listdir(lib):
     if n.lower() not in refs and n.lower() in removed_refs: shutil.rmtree(os.path.join(lib, n))
 refs |= gather([lib])
-# textures: keep files referenced by name (with or without extension); always keep xml
+# Textures: keep files named in refs, with or without extension, and all XML.
 tex = os.path.join(d, "textures")
 kept = 0
 for dp, _, fs in os.walk(tex):
@@ -54,7 +54,6 @@ for dp, _, fs in os.walk(tex):
         trackish = fl.startswith(("hd_", "stk", "gfx_")) or "_nm." in fl or "normal" in fl
         if trackish or fl in removed_refs or stem in removed_refs: os.remove(os.path.join(dp, f)); continue
         kept += 1
-# music: keep menu + track music
 mus = os.path.join(d, "music")
 want = {"main_theme.music", "menutheme.ogg", "klabauter_dance.music", "klabauter_dance.ogg", "race_summary.music", "race_summary.ogg",
         "race_win_theme.music", "race_win_theme.ogg", "lose_theme.music", "lose_theme.ogg", "licenses.txt",

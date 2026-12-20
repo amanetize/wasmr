@@ -31,6 +31,7 @@ const TYPES = {
   ".webp": "image/webp",
   ".ico": "image/x-icon",
   ".txt": "text/plain; charset=utf-8",
+  ".xml": "application/xml; charset=utf-8",
 };
 
 // Headers come from the site's _headers file (Cloudflare Pages format), so the
@@ -84,9 +85,16 @@ async function headersFor(pathname) {
   return out;
 }
 
+/** The file a request maps to; null outside the root, "malformed" for an undecodable path. */
 function resolvePath(url) {
   const { pathname } = new URL(url, "http://localhost");
-  const rel = normalize(decodeURIComponent(pathname)).replace(/^(\.\.[/\\])+/, "");
+  let decoded;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    return "malformed";
+  }
+  const rel = normalize(decoded).replace(/^(\.\.[/\\])+/, "");
   const abs = join(root, rel);
   if (abs !== root && !abs.startsWith(root + sep)) return null;
   return { abs, pathname };
@@ -94,7 +102,11 @@ function resolvePath(url) {
 
 const server = createServer(async (req, res) => {
   const p = resolvePath(req.url || "/");
-  const base = await headersFor(p ? p.pathname : "/");
+  const base = await headersFor(p && p !== "malformed" ? p.pathname : "/");
+  if (p === "malformed") {
+    res.writeHead(400, base).end("Bad request");
+    return;
+  }
   if (!p) {
     res.writeHead(403, base).end("Forbidden");
     return;

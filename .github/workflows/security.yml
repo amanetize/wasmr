@@ -28,7 +28,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Scan
-        # engine/jit is the unmodified upstream Boxedwine build; it is audited separately.
+        # engine/jit is upstream Boxedwine's build, not this project's code.
         run: >-
           semgrep scan --metrics=off --error
           --config p/javascript --config p/typescript --config p/github-actions --config p/secrets

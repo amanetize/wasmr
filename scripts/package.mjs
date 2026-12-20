@@ -11,7 +11,11 @@
 // repository's "game-files" release, set by the deploy workflow), then from the profile's
 // `source` URL. Every file is checked against its pinned size and SHA-256 before it is split.
 //
-// Usage: node scripts/package.mjs --out <dir> [--cache <dir>] [--download]
+// --prune deletes files in --cache that no catalog item names (games removed from the catalog).
+// --hashes prints "<sha256>  <file>" for every catalog item, sorted, and packages nothing.
+//
+// Usage: node scripts/package.mjs --out <dir> [--cache <dir>] [--download] [--prune]
+//        node scripts/package.mjs --hashes
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream, existsSync } from "node:fs";
 import { mkdir, open, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
@@ -30,6 +34,7 @@ const opt = (name, fallback) => {
 const out = resolve(opt("--out", join(here, "runtime/packages")));
 const cacheDir = resolve(opt("--cache", join(here, "runtime/downloads")));
 const download = args.includes("--download");
+const prune = args.includes("--prune");
 
 async function catalog() {
   const items = [JSON.parse(await readFile(join(here, "web/src/runtime.json"), "utf8"))];
@@ -46,8 +51,20 @@ async function sha256File(path) {
   return h.digest("hex");
 }
 
+const sourceName = (item) => basename(new URL(item.source).pathname);
+
+async function pruneCache(items) {
+  if (!existsSync(cacheDir)) return;
+  const wanted = new Set(items.map(sourceName));
+  for (const entry of await readdir(cacheDir, { withFileTypes: true })) {
+    if (!entry.isFile() || wanted.has(entry.name)) continue;
+    await rm(join(cacheDir, entry.name));
+    console.log(`  removed ${entry.name} from the download cache (not in the catalog)`);
+  }
+}
+
 async function locate(item) {
-  const name = basename(new URL(item.source).pathname);
+  const name = sourceName(item);
   const candidates = [join(cacheDir, name), join(here, "games/reference", name), join(here, "runtime/filesystems", name)];
   for (const c of candidates) if (existsSync(c)) return c;
   if (!download) throw new Error(`${item.label}: ${name} not found locally (looked in ${candidates.join(", ")}); pass --download`);
@@ -113,5 +130,11 @@ async function packageOne(item) {
   return manifest;
 }
 
-for (const item of await catalog()) await packageOne(item);
-console.log(`Pieces in ${out}`);
+const items = await catalog();
+if (args.includes("--hashes")) {
+  for (const line of items.map((i) => `${i.sha256}  ${i.file}`).sort()) console.log(line);
+} else {
+  if (prune) await pruneCache(items);
+  for (const item of items) await packageOne(item);
+  console.log(`Pieces in ${out}`);
+}

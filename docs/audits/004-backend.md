@@ -33,7 +33,7 @@ Scope: everything between the built site and a visitor's browser. That covers re
 
 | # | Priority | Finding | Fix |
 | --- | --- | --- | --- |
-| B1 | HIGH | All four packages exceed the 25 MiB per-file limit, so none can be deployed as they are | Phase 3 chunking, already decided in BUILD-PLAN. How the pieces are put back together is a decision (below) |
+| B1 | HIGH | All four packages exceed the 25 MiB per-file limit, so none can be deployed as they are | Phase 3 chunking, already planned ([plan](../plan.md)). How the pieces are put back together is a decision (below) |
 | B2 | HIGH | No Content Security Policy | **Fixed.** Two enforced policies in `web/public/_headers`: a strict site policy, and an engine-page policy allowing `'wasm-unsafe-eval'`, blob workers, and the engine's 10 inline handlers by exact hash (`scripts/engine-csp-hashes.py`) |
 | B3 | MEDIUM | Headers were written twice: in the local server's code and, later, in the planned `_headers` file. They could drift apart | **Fixed.** `_headers` is the single source; `scripts/static-server.mjs` now parses it, so local tests run with production headers |
 | B4 | MEDIUM | No test that a game starts under the production headers | **Fixed.** `e2e/security.spec.ts` plays a game to first click and fails on any policy violation or missing cross-origin isolation. 9/9 browser tests pass |
@@ -52,7 +52,7 @@ Scope: everything between the built site and a visitor's browser. That covers re
 - Hashed assets are cached for a year.
 - HTTPS and HSTS are automatic on `*.pages.dev` (`.dev` is HSTS-preloaded).
 
-## Decisions (owner, 2026-12-19)
+## Decisions (2026-12-19)
 
 | Topic | Choice |
 | --- | --- |
@@ -61,11 +61,13 @@ Scope: everything between the built site and a visitor's browser. That covers re
 | Deploy | GitHub Actions on push, uploading with Wrangler (direct upload) |
 | Address | `wasmr.pages.dev` |
 
-Chosen silently, to confirm:
+Three more decisions, each taken because one option was clearly cheaper and safe:
 
-- CI downloads game files and the Windows runtime from boxedwine.org, checks them against the pinned SHA-256s, and keeps them in the Actions cache. No Git LFS: its free quota would not cover about 750 MiB per deploy.
-- The built engine files (about 5 MB) are committed rather than rebuilt with Emscripten in CI.
-- Inline styles stay allowed (B9).
+| Topic | Decision | Reason |
+| --- | --- | --- |
+| Game files in CI | Downloaded from their sources, checked against pinned SHA-256s, kept in the Actions cache. No Git LFS | LFS's free quota would not cover about 750 MiB per deploy ([decision](../decisions/05-game-files-outside-git.md)) |
+| Engine build | The built engine files (about 5 MB) are committed, not rebuilt with Emscripten in CI | A 61 s Emscripten build on every deploy buys nothing while the engine commit is pinned ([decision](../decisions/06-committed-engine-build.md)) |
+| Inline styles | Stay allowed (B9) | The engine page needs them; styles cannot run code ([decision](../decisions/14-content-security-policy.md)) |
 
 ## Follow-up: built (2026-12-19)
 
@@ -73,7 +75,7 @@ Chosen silently, to confirm:
 | --- | --- | --- |
 | B1 | Fixed | `scripts/package.mjs` checks each source's size and SHA-256, then splits it into 16 MiB pieces under `/packages/<sha16>/` with a manifest (49 pieces, 745 MiB). In the browser (`src/packages.ts`), pieces download 3 at a time, each is checked against its SHA-256 and retried up to 3 times, and finished pieces are kept, so an interrupted download resumes. The pieces are then joined into the file the engine reads. Browsers without storage get a clear "can't run games" message |
 | B5 | Fixed | `scripts/stage-site.sh` stages only the web app, the committed engine (`engine/jit/`, copied by `scripts/update-engine.sh`) and the catalog's pieces. `scripts/check-deploy.mjs` enforces the Pages limits and checks that every catalog package is complete |
-| B6 | Built | `.github/workflows/deploy.yml` runs on push to main: lint, types, unit tests, download and split, browser tests, stage, limit check, then `wrangler pages deploy`. Pull requests run the checks only. Not yet run on GitHub |
+| B6 | Built | `.github/workflows/deploy.yml` runs on push to main: lint, types, unit tests, download and split, browser tests, stage, limit check, then `wrangler pages deploy`. Pull requests run the checks only. Not yet run on GitHub at the time of this audit |
 | B7 | Fixed | `/packages/*` cached for a year (immutable), `/img/*` for a day |
 | B8 | Fixed | `offline.html`, served by the service worker when a page can't load. The 404 page now uses the Living room colours |
 

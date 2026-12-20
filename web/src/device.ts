@@ -129,7 +129,7 @@ export function rowsFor(info: DeviceInfo, game: GameProfile | null, downloadByte
     hint: info.browserOk ? undefined : "Use desktop Chrome, Edge or Brave (version 137 or newer).",
   });
   if (info.mobile) {
-    rows.push({ label: "Device", value: "Phone or tablet", mark: "fail", hint: "These games need a keyboard and mouse on a computer." });
+    rows.push({ label: "Device", value: "Phone or tablet", mark: "fail", hint: "These games need a desktop browser on a computer." });
   }
   const speed = info.cpuScore;
   let speedMark: Mark = "info";
@@ -137,7 +137,10 @@ export function rowsFor(info: DeviceInfo, game: GameProfile | null, downloadByte
   rows.push({
     label: "Processor speed",
     // Score 100 = the reference Mac (see BENCH_REFERENCE_OPS_PER_MS); faster machines score higher.
-    value: speed == null ? "Unknown" : `Score ${Math.round(speed * 100)}${info.cores ? `, ${info.cores} threads` : ""}`,
+    value:
+      speed == null
+        ? "Unknown"
+        : `Score ${Math.round(speed * 100)} (an Apple M4 Pro scores 100)${info.cores ? `, ${info.cores} threads` : ""}`,
     mark: speedMark,
     hint:
       speedMark === "warn"

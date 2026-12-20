@@ -143,7 +143,7 @@ $("restore-file").addEventListener("change", async (e) => {
     if (!ok) return;
     await restoreSaves(saves);
     out.textContent = `Restored saves for ${names}.`;
-    location.reload();
+    await refresh();
   } catch (err) {
     out.textContent = err instanceof SaveFileError ? err.message : "The backup couldn't be restored. Try again.";
   }

@@ -13,4 +13,4 @@ body:
     id: game-licence
     attributes:
       label: For a game suggestion, where can it be legally downloaded?
-      description: Games need a licence that allows hosting them, such as a freely distributed demo.
+      description: Games need terms that allow hosting them, such as an open-source licence or a freely distributed official demo.

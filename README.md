@@ -1,92 +1,100 @@
 # wasmr
 
-Play real Windows PC games in your browser, from a 2025 kart racer to the classics. Open a link, press Play, and the game streams, installs into the browser and starts. Nothing to download or set up.
+wasmr runs real Windows PC games in the browser. Open a link, press Play, and the game downloads, installs into the browser and starts, with nothing to install on the computer. The games run on the visitor's own machine through [Boxedwine](https://github.com/danoon2/Boxedwine), an x86 emulator compiled to WebAssembly, and [Wine](https://www.winehq.org/).
 
 **Play: [wasmr.pages.dev](https://wasmr.pages.dev)**
 
-![The wasmr library with SuperTuxKart selected](docs/library.jpg)
+![The wasmr library with SuperTuxKart selected](docs/images/library.jpg)
+
+## What runs where
+
+Boxedwine and Wine run the games. Boxedwine provides the x86 emulator and its JIT, which turns x86 code into WebAssembly as the game runs, a small Linux with Wine that runs the Windows program, and the browser bridges for graphics, sound, input and file storage. wasmr uses the engine unchanged (commit `c2136e3a`) and builds everything around it:
+
+- packaging: each game and the Windows runtime split into 16 MiB pieces, each checked against its SHA-256, downloaded three at a time and resumed after an interruption;
+- the service worker and caches that keep the engine and games in the browser;
+- the player: loading stages, pause when hidden or idle, mute, fullscreen, mouse capture, and controller support with per-game layouts and remapping;
+- a guard on the engine page, so it runs only inside the player and only with the settings the player sends;
+- saves export, import and full backup;
+- the site: library, game pages, Storage and About pages, and a device check;
+- the unit and browser tests, and the CI that verifies, scans and deploys every file.
+
+Details and a diagram: [architecture](docs/architecture.md).
 
 ## Games
 
-Best first; the first three are featured at the top of the library. Every game shares the 217 MB Windows runtime, which downloads once; each game then adds its own files.
+Best first. Every game shares the 217 MB Windows runtime, which downloads once; each game then adds its own files.
 
 | Game | Edition | Own download | Controller |
 | --- | --- | --- | --- |
-| SuperTuxKart | 1.5 (2025), one-track demo | 95 MB | Yes |
-| Max Payne | Demo (2001), 1024x768 | 136 MB | Yes |
-| Half-Life: Uplink | Standalone mission (1999), 1024x768 | 52 MB | Yes |
-| Caesar III | Demo (1998) | 18 MB | Mouse game |
+| SuperTuxKart | 1.5 (2025), one track, open source | 95 MB | Yes (tested with a simulated controller) |
+| Max Payne | Demo (2001), 1024x768 | 136 MB | Yes (tested with a simulated controller) |
+| Half-Life: Uplink | Standalone mission (1999), 1024x768 | 52 MB | Yes (tested with a simulated controller) |
+| Caesar III | Demo (1998) | 18 MB | Mouse only |
 
-Installed games start without downloading again.
+Nine simpler games were tried and removed because they looked dated next to these four ([decision 17](docs/decisions/17-catalogue.md)).
 
-## How it works
+## Results
 
-- **[Boxedwine](https://github.com/danoon2/Boxedwine)**, compiled to WebAssembly, runs a small Linux with [Wine](https://www.winehq.org/), which runs the Windows game. Its JIT turns x86 code into WebAssembly as the game runs.
-- **Pieces, not one big file.** Each game and the Windows runtime are split into 16 MiB pieces (`scripts/package.mjs`). The browser downloads three at a time and checks each one against its SHA-256. It keeps finished pieces, so a dropped connection resumes where it stopped, then joins them back together.
-- **Installed in the browser.** Joined files live in Cache Storage. A service worker hands them to the engine, so the next visit starts at once. Saves stay in the browser's IndexedDB.
-- **Easy on the computer.** The game pauses when its tab has been hidden for 30 seconds, or after 5 minutes without input.
-- **Hosting.** The site is fully static on Cloudflare Pages: no server code and no accounts. Response headers, including the security policy, live in [`web/public/_headers`](web/public/_headers).
+Measured, dated and sourced in [docs/results.md](docs/results.md). A few of them:
 
-## Develop
+- Unit tests: 31 passing on `main` at `545a019` (2026-12-20); this round's fix branches add more, see CI for the merged count.
+- A hidden game pauses after 30 s: Max Payne dropped from 105% CPU to 4.7% (2026-12-19).
+- Deployed site: 134 files, 502 MiB, largest file 16 MiB against Pages' 25 MiB limit (deploy run 29, 2026-12-20).
+- Two security audits, each with a separate verifier pass. Audit 001: 8 of 15 candidates confirmed, all fixed. Audit 002: 5 of 20 confirmed, all fixed; two hardening items wait on a repository or Sentry setting ([audits](docs/audits/README.md)).
+
+Per-game start times and frame rates on the live site are still to be measured; the table is in [results](docs/results.md).
+
+## Documentation
+
+| Document | What it holds |
+| --- | --- |
+| [Architecture](docs/architecture.md) | Components, data flow, hosting and CI |
+| [How it was built](docs/how-it-was-built.md) | Phases, working method, audit and security method, how AI tools were used and checked, what was dropped |
+| [Results](docs/results.md) | Every measured number with its date, conditions and source |
+| [Decisions](docs/decisions/README.md) | One record per decision: context, options, consequences |
+| [Audits](docs/audits/README.md) | UI, frontend, backend, security and documentation audits with follow-ups |
+| [Credits and licences](docs/credits-and-licences.md) | Where every hosted file comes from and its terms |
+| [Design](docs/design.md), [plan](docs/plan.md), [research](docs/research.md) | Visual direction, build plan and checklist, research before the build |
+
+## Run it locally
 
 Needs Node.js 24 and Google Chrome.
 
 ```bash
-cd web && npm ci
-```
-
-```bash
+(cd web && npm ci)
+node scripts/package.mjs --download   # once: fetch the game files and check their SHA-256
 scripts/serve-site.sh
 ```
 
-This serves the site at http://127.0.0.1:8080 with the same files and headers as production. The first run looks for the game files in `runtime/downloads` and `games/reference`. Fetch them from boxedwine.org once with:
-
-```bash
-node scripts/package.mjs --download
-```
+This serves the site at http://127.0.0.1:8080 with the same files and headers as production (`web/public/_headers`).
 
 | Command (in `web/`) | What it runs |
 | --- | --- |
 | `npm run check` | Biome lint, TypeScript, Vitest unit tests |
-| `npm run e2e` | Playwright tests in Chrome: library, game page, downloads (cold, interrupted, warm), offline page, security policy |
+| `npm run e2e` | Playwright tests in Chrome: pages, downloads (cold, interrupted, warm), saves, controller, offline page, security policy |
 | `npm run format` | Biome formatting |
 
-## Deploy
+Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): checks, download and verification of the game files, a malware scan, browser tests, a check against Cloudflare Pages' limits, and a deploy with Wrangler. Pull requests run the same checks without deploying.
 
-Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml):
-1. Checks.
-2. Downloads and verifies the game files.
-3. Runs the browser tests.
-4. Checks Cloudflare Pages' limits (`scripts/check-deploy.mjs`).
-5. Deploys with Wrangler.
+### Error reports (optional)
 
-Pull requests run the same checks without deploying.
-
-## Error reports (optional)
-
-Error reports go to [Sentry](https://sentry.io), and only when a DSN is set. Without one, nothing is sent and the Sentry code is never downloaded. To turn reports on:
-1. Create a Sentry project (platform: Browser JavaScript).
-2. In its settings, turn on **Prevent storing of IP addresses**.
-3. Copy the project's DSN.
-4. On GitHub, add it as a repository **variable** (not a secret) named `SENTRY_DSN`, then redeploy.
-
-The About page then tells players what is sent.
+Error reports go to [Sentry](https://sentry.io), and only when a DSN is set at build time. Without one, nothing is sent and the Sentry code is never downloaded. To turn reports on: create a Sentry project (Browser JavaScript), turn on **Prevent storing of IP addresses**, and add its DSN as a GitHub repository **variable** (not a secret) named `SENTRY_DSN`, then redeploy. The About page lists what is sent.
 
 ## Project layout
 
 ```text
-web/          site: library, game page, storage page, player (TypeScript, Vite)
+web/          site: library, game page, Storage page, About page, player (TypeScript, Vite)
 profiles/     one JSON file per game: launch settings, art, requirements, checksums
 engine/jit/   Boxedwine WebAssembly build (GPL-2.0, see its README)
 scripts/      packaging, staging, deploy checks, local server
-records/      test notes and decisions from each phase
+docs/         architecture, results, decisions, audits, credits
 ```
 
-## Licenses and credits
+## Licence and takedown
 
 - wasmr's own code is licensed under the [GNU GPL v2](LICENSE).
-- The Boxedwine engine in `engine/jit/` is GPL v2. See its [README](engine/jit/README.md) for the source.
-- The games, their names, and the box and key art belong to their rights holders (Valve, Remedy Entertainment, Rockstar Games, Electronic Arts, Sierra, Interplay, Microsoft, Maxis, Namco, SaadaSoft, Chris Pirih and others). They are not covered by this repository's license. The game files are freely distributed demos, trials, shareware and freeware, as published by the Boxedwine project. Each image's source is credited on its game page.
+- The Boxedwine engine in `engine/jit/` is GPL-2.0; its [README](engine/jit/README.md) links the source.
+- SuperTuxKart is open source: code under GPL-3.0-or-later, art under CC BY-SA. The other three games are freely distributed demos, hosted as the Boxedwine project repackaged them; their names and art belong to their rights holders. Sources and terms for every file: [credits and licences](docs/credits-and-licences.md).
 - Type: [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) (SIL Open Font License).
 
-If you hold rights to a game listed here and want it removed, open an issue and it will be taken down.
+If you hold rights to a game listed here and want it removed, open a "Removal request" issue and it will be taken down.

@@ -21,7 +21,7 @@ The code in this repository is licensed under the GNU General Public License ver
 
 ### SuperTuxKart 1.5 (open source)
 
-- Hosted file: `supertuxkart-1.5-wasmr1.zip`, 94,758,766 B.
+- Hosted file: `supertuxkart-1.5-wasmr2.zip`, 94,771,715 B. It carries `COPYING` (the GPL text, from stk-code 1.5) and `README-wasmr.txt` (licences, source links, the bundled libraries and the list of changes) at its root.
 - Where it comes from: built by `.github/workflows/game-packages.yml` from the official `SuperTuxKart-1.5-installer-i686.exe`, whose SHA-256 is pinned in `scripts/repack-supertuxkart.sh`.
 - Changes: trimmed by wasmr with `scripts/trim-supertuxkart.py`. One track (Around the Lighthouse) and four karts (Tux, Suzanne, Wilber, Puffy) are kept with the files they reference; translations, replays, challenges and Grand Prix files are dropped; every texture wider than 512 px is halved. The game program is unchanged.
 - Code licence: GNU GPL version 3 or later. Source: https://github.com/supertuxkart/stk-code/tree/1.5. Game data: the `1.5` tag of the stk-assets repository.
@@ -51,7 +51,7 @@ The images identify the games. They belong to their publishers, are credited on 
 
 ## Open items
 
-- SuperTuxKart package: the GPL text, a source pointer and third-party notices for the bundled DLLs (OpenAL Soft, Mbed TLS, SDL2, libcurl and others) are not yet inside the zip; the upstream 1.5 source archive is not yet attached next to the binary. Fix: a `wasmr2` package and a new SHA-256 in the profile ([audit 008](audits/008-docs.md), L3).
+- SuperTuxKart package: the GPL text, source links and a list of the bundled libraries are inside `wasmr2`; the upstream 1.5 source archive is not yet attached next to it in the release ([audit 008](audits/008-docs.md), L3).
 - The three demos: find each demo's original licence text from its original installer and record it here ([audit 008](audits/008-docs.md), L2).
 - `game-files` release: still holds the files of nine removed games (about 431 MB). They stay there by the maintainer's choice (2026-12-20); no page links to them ([audit 008](audits/008-docs.md), L1).
 - Windows runtime: list its main components with their licences ([audit 008](audits/008-docs.md), L8).

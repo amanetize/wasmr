@@ -277,7 +277,7 @@ async function downloadPiece(
   }
 }
 
-/** Delete stored files. Returns the bytes freed (as listed in the specs). */
+/** Delete stored files. Returns the bytes freed, from the sizes in `files`. */
 export async function removeFiles(files: FileSpec[]): Promise<number> {
   if (!(await registerServiceWorker())) return 0;
   const cache = await caches.open(GAMES_CACHE);

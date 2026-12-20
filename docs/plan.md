@@ -43,7 +43,7 @@ Sources: the [Front-End Checklist](https://github.com/thedaviddias/Front-End-Che
 - [x] Loading stages with progress in MB, speed and time left; plain-language errors with Retry and Back
 - [x] `noscript` message
 - [x] Private windows: the game still plays, with a notice that it won't be kept
-- [x] "Update available, Reload" prompt ([decision 13](decisions/13-update-prompt.md))
+- [x] "A new version of wasmr is available · Reload" prompt ([decision 13](decisions/13-update-prompt.md))
 
 **Accessibility (WCAG 2.1 AA)**
 - [x] Skip link, landmarks, one `h1` per page, buttons for actions and links for navigation
@@ -75,7 +75,7 @@ Sources: the [Front-End Checklist](https://github.com/thedaviddias/Front-End-Che
 - [x] No third-party scripts, trackers or cookies; error reports only when enabled ([decision 20](decisions/20-error-reports.md))
 
 **Quality and operations**
-- [x] TypeScript strict mode; Biome; Vitest; Playwright in installed Chrome ([decision 15](decisions/15-test-and-lint-tools.md))
+- [x] TypeScript strict mode; Biome; Vitest; Playwright in installed Chrome, plus Chrome and Edge on a Windows runner ([decision 15](decisions/15-test-and-lint-tools.md))
 - [x] Deploy pipeline with malware scan, browser tests, limit check and the last 3 deployments kept ([decision 04](decisions/04-ci-and-deploy.md))
 - [ ] `production` environment limited to `main`, and required status checks on `main` ([security audit 002](audits/security-002.md) C18, [audit 007](audits/007-backend.md) B25)
 
@@ -85,6 +85,6 @@ R2 and a custom domain; Firefox, Safari and phones; 64-bit games; multiplayer; u
 
 ## Open risks
 
-- Graphics ceiling: the emulated CPU runs at about 600 to 1,650 MIPS in the tested games (roughly a 1999 to 2002 PC), so the best targets are games from about 1999 to 2006, or light modern games such as trimmed SuperTuxKart.
+- Graphics ceiling: the emulated CPU runs at about 600 to 1,650 MIPS in the tested games on the Apple M4 Pro reference, and about 120 to 330 MIPS on a low-end Intel Mac ([results](results.md)) (roughly a 1999 to 2002 PC), so the best targets are games from about 1999 to 2006, or light modern games such as trimmed SuperTuxKart.
 - Speed score thresholds rest on one machine ([results](results.md), "Speed score").
 - Licence records for the three commercial demos are incomplete ([credits and licences](credits-and-licences.md)).

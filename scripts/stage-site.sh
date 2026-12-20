@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Assemble the deployable site in <out>: the built web app, the committed engine, and (with
 # --link) the local game pieces. Only what the catalog uses is included.
-#   /            library, game, storage, play pages (web/dist)
+#   /            site pages: library, game, Storage, About, play, 404, offline (web/dist)
 #   /engine/     Boxedwine (engine/jit)
 #   /packages/   game and runtime pieces (scripts/package.mjs)
 # Usage: scripts/stage-site.sh <out> [--link <packages dir>]

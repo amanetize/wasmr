@@ -45,9 +45,9 @@ export interface GameProfile {
   status: string;
   /** Controller support level shown to players. */
   controller: "none" | "partial" | "full";
-  /** Library position: games are listed from the richest (1) to the simplest. */
+  /** Library position, best first: 1 is listed first. */
   order: number;
-  /** "free": never capture the mouse (keyboard-driven games whose cursor hides in play). Default: follow the game. */
+  /** "auto" (default): capture the mouse when the game hides its cursor. "free": never capture it (keyboard-driven games). */
   mouse?: "auto" | "free";
   /** Default controller mapping (src/gamepad.ts). */
   gamepad?: import("./gamepad").ProfileGamepad;

@@ -21,7 +21,7 @@ Priority: HIGH = breaks access, honesty, licence terms or a core task; MEDIUM = 
 
 ## Method
 
-Rule sets applied: the public [antislop rule set](https://github.com/miqdadbadjuber/anti-slop) (core, UI, mobile layout, accessibility with its contrast script, copywriting and code comments) and the impeccable audit rubric (report only, nothing changed). Direction checked against `DESIGN.md` (Living room, Bricolage Grotesque, colour per game, dials ENERGY 3 / RHYTHM 1 / MOTION 2).
+Rule sets applied: the public [antislop rule set](https://github.com/miqdadbadjuber/anti-slop) (core, UI, mobile layout, accessibility with its contrast script, copywriting and code comments) and a five-part UI health score (accessibility, performance, theming, responsive layout, implementation), each scored 0 to 4. Direction checked against `DESIGN.md` (Living room, Bricolage Grotesque, colour per game, dials ENERGY 3 / RHYTHM 1 / MOTION 2).
 
 ## Measurements
 
@@ -42,7 +42,7 @@ Rule sets applied: the public [antislop rule set](https://github.com/miqdadbadju
 | Scripted counts | Em dashes 0. En dash 1 (`format.ts:9`, an empty-value glyph, fine). Uppercase tracked labels 1 (`showcase.css:15-16`). `innerHTML` 0 in site code (1 in `make-og-image.mjs`, a local tool). `console.*` 0 in site code. Removed-game names: 4 (stale `og:image:alt`). `comingSoon` references: 10 in scope, more outside |
 | Lighthouse, axe, screenshots | **Not run.** Chrome for Testing and the Playwright browsers could not be downloaded through the audit machine's network, and the distro `chromium` package is a snap stub. Layout and accessibility findings below come from code reading; the ones that depend on rendering say "not rendered" |
 
-### Health score (impeccable rubric, code-level)
+### Health score (code-level)
 
 | # | Dimension | Score | Key finding |
 | --- | --- | --- | --- |
@@ -76,7 +76,7 @@ Rule sets applied: the public [antislop rule set](https://github.com/miqdadbadju
 ### UI22 MEDIUM. 404 and offline pages sit outside the design system
 
 - Evidence: `404.html:10-17` and `offline.html:10-17` use the system font, a `#1f66c9` blue button (the removed Need for Speed colour) and show `favicon.svg` at 64 px. `favicon.svg` is still the blue-to-purple gradient TV icon that audit 001 left open (R-01, R-23); `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` and `apple-touch-icon.png` share it.
-- Why: these are the only pages where the icon is the main visual, and they look like a different product. The gradient icon is the one remaining AI-default asset on the site.
+- Why: these are the only pages where the icon is the main visual, and they look like a different product. The gradient icon is the one remaining generic default asset on the site.
 - Fix: on both pages drop the icon, set the wordmark "wasmr" as text (800 weight, the system stack is fine offline), use `#f4f5f7` text on `#08090b` and a white button with dark text (or `--accent`-free outline). Replace the favicon and app icons with a wordmark-derived mark (a "w" in Bricolage 800 on `#08090b`), or keep them only until a logo is supplied and note that in DESIGN.md.
 
 ### UI23 LOW. Blue accent on pages without a game, and mismatched theme colours
@@ -327,7 +327,7 @@ Branch `fix/audit-pages` (from `545a019`). Commits: `87c3fdd` Show SuperTuxKart'
 | F24 | Fixed | `.table-actions` wraps; at 480 px the end group takes the full width | Not rendered |
 | F25, F26 | Skipped | As recommended (F26 is backend fix (audit 007)) | |
 | UI19 | Fixed (smoke test handoff) | Groups, `showcase.css`, `groupLabel` and the featured sort key removed; one tile size; order by profile `order`. The uppercase shelf labels went with the groups | Shelf order unchanged (orders 1 to 4 match the old featured-first order) |
-| UI20 to UI23 | Skipped | Art, 404/offline pages, favicon and theme colours left for the art and favicon pass | |
+| UI20 to UI23 | Skipped | Art, 404/offline pages, favicon and theme colours left for the art and favicon pass. The favicon and app icons were replaced with the logo on 2026-12-20 (`20012dd`); the art, the 404 and offline pages and the theme colours are still open | |
 | UI24, UI25 | Skipped | Token drift and the preview image re-render (needs Chrome); preview alt text fixed under W2 | |
 | W1 | Fixed (profile credits handoff) | About: Boxedwine named only for the three demos; SuperTuxKart built from the official 1.5 release; Licences item: code GPL v3 or later with the 1.5 source link, art licences (track CC BY-SA 4.0, karts and logo mostly CC BY-SA 3.0 with some GPL parts), site art keeps those licences, what the package trims | Upstream `COPYING` at tag 1.5 ("version 3 ... or any later version"); `licenses.txt` for the Lighthouse track, the four karts and the logo read from stk-assets (SourceForge HEAD, not the 1.5 tag); trim facts from `scripts/trim-supertuxkart.py` |
 | W2 | Fixed | `og:image:alt` on all four pages names Half-Life, Max Payne and SuperTuxKart | `grep "Need for Speed"` in scope: 0 |

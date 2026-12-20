@@ -42,6 +42,7 @@ flowchart LR
     build["build job, no secrets<br/>lint, types, unit tests,<br/>download + SHA-256 check"]
     scan["malware scan (ClamAV)"]
     stage["browser tests, stage,<br/>limit and checksum check"]
+    windows["windows job, no secrets<br/>stage, browser tests<br/>in Chrome and Edge"]
     deploy["deploy job<br/>Wrangler only, token"]
   end
 
@@ -59,6 +60,8 @@ flowchart LR
   build --> scan
   scan -->|clean| stage
   stage -->|staged site| deploy
+  release -->|game files| windows
+  windows --> deploy
   deploy --> Pages
 ```
 
@@ -82,9 +85,10 @@ One JSON file per game in `profiles/` holds everything game-specific: title and 
 
 ## CI and deploy
 
-`.github/workflows/deploy.yml` runs on every push to `main` and on pull requests ([decision 04](decisions/04-ci-and-deploy.md)):
+`.github/workflows/deploy.yml` runs on every push to `main`, on pull requests and weekly ([decision 04](decisions/04-ci-and-deploy.md)):
 
-1. **build** (no secrets): install with `npm ci --ignore-scripts`; lint, types and unit tests; download each game file from the `game-files` release or its source and check size and SHA-256 ([decision 05](decisions/05-game-files-outside-git.md)); scan the files with ClamAV, inside archives (since the 2026-12-20 backend fixes: with fresh signatures, and skipped when the same file hashes already have a recorded clean scan); run the browser tests in installed Chrome; stage the site; check Pages' limits and the engine checksums (`scripts/check-deploy.mjs`).
-2. **deploy** (`main` only, environment `production`): download the staged site, install Wrangler from `tools/deploy` without install scripts, deploy, and delete all but the 3 newest deployments.
+1. **build** (no secrets): install with `npm ci --ignore-scripts`; lint, types and unit tests; download each game file from the `game-files` release or its source and check size and SHA-256 ([decision 05](decisions/05-game-files-outside-git.md)); scan the files with ClamAV, inside archives, with fresh signatures (skipped when the same file hashes already have a recorded clean scan; the weekly run always scans); run the browser tests in installed Chrome; stage the site; check Pages' limits and the engine checksums (`scripts/check-deploy.mjs`).
+2. **windows** (no secrets): stage the same site on a Windows runner and run the page, start, save and controller browser tests in installed Chrome and Edge.
+3. **deploy** (`main` only, environment `production`, after both jobs pass): download the staged site, install Wrangler from `tools/deploy` without install scripts, deploy, and delete all but the 3 newest deployments.
 
 Other workflows: `security.yml` (Semgrep on every push and pull request, TruffleHog over the git history), `zap.yml` (a weekly passive OWASP ZAP scan of the live site), and `game-packages.yml` (builds the trimmed SuperTuxKart package and publishes it to the release from `main`).

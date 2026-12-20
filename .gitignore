@@ -1,6 +1,7 @@
 # upstream Boxedwine source (the built commit is in engine/jit/BUILD.txt)
 vendor/
 # build output and large binaries
+__pycache__/
 runtime/
 games/
 packages/

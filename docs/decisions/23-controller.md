@@ -12,8 +12,8 @@ The player reads the browser Gamepad API and presses the game's own keys and mou
 
 ## Consequences
 
-- Tested only with a simulated controller so far, not a physical one ([results](../results.md), open items).
-- Two controls mapped to one key no longer release it early ([audit 006](../audits/006-player.md), P2).
+- Tested only with a simulated controller so far, not a physical one ([results](../results.md), still to measure).
+- When two controls press the same key, it stays down until both are released ([audit 006](../audits/006-player.md), P2).
 
 ## Source
 

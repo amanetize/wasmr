@@ -4,7 +4,7 @@ Scope: everything between the repository and a visitor's browser that is not pag
 
 Files in scope: `web/public/_headers`, `web/public/robots.txt`, `.github/workflows/*`, `.github/dependabot.yml`, `.github/zap-rules.tsv`, `scripts/package.mjs`, `stage-site.sh`, `check-deploy.mjs`, `static-server.mjs`, `serve-site.sh`, `serve-upstream.sh`, `update-engine.sh`, `engine-csp-hashes.py`, `repack-supertuxkart.sh`, `trim-supertuxkart.py`, `tools/deploy/**`, `web/package.json`, lockfiles, `vite.config.ts`, `playwright.config.ts`, `biome.json`, `tsconfig.json`, `web/src/errors.ts`, `config.ts`, `sentry-lite.ts`, `.gitignore`, `web/e2e/smoke.spec.ts`, `web/e2e/security.spec.ts`.
 
-Baseline already closed and not repeated here: audit 004 (B1 to B9) and security audit 001 (C1 to C15, N1 to N3). Security findings from this pass are in `security-audit-002-2026-12-20.md`; this file cross-references them.
+Baseline already closed and not repeated here: audit 004 (B1 to B9) and security audit 001 (C1 to C15, N1 to N3). Security findings from this pass are in [security audit 002](security-002.md); this file cross-references them.
 
 Commit audited: `545a019` (main).
 

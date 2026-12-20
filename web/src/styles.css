@@ -62,7 +62,7 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 /* Top bar */
 .topbar { position: relative; z-index: 3; display: flex; align-items: center; gap: 2rem; padding: 1.25rem var(--pad); }
 .wordmark { display: inline-flex; align-items: center; min-height: 44px; font-weight: 800; font-size: 1.45rem; letter-spacing: -0.02em; text-decoration: none; }
-/* The logo's white part follows the text colour, so it turns dark on a light background. */
+/* The logo's white part is fill="currentColor", so it takes the header's text colour. */
 .logo { height: 1.1em; width: auto; margin-right: 0.45em; flex: none; }
 .tabs { display: flex; gap: 1.75rem; margin: 0 auto; }
 .tab { display: inline-flex; align-items: center; min-height: 44px; padding: 0; background: none; border: 0; border-bottom: 3px solid transparent; text-decoration: none; color: var(--muted); font-weight: 600; font-size: 0.98rem; }

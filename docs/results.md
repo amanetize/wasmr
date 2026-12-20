@@ -16,11 +16,9 @@ Every number here was measured, and each row says when, how and where it is reco
 
 | Area | Metric | Value | Date | Conditions | Source |
 | --- | --- | --- | --- | --- | --- |
-| Tests | Unit tests | 31 passed, 7 files, 0.5 s | 2026-12-20 | `vitest run`, commit `545a019` | [audit 008](audits/008-docs.md) |
-| Tests | Unit tests on the fix branches | 35 (site pages), 55 (player), 46 (backend), each branch alone from `545a019` | 2026-12-20 | `npm run check` | [audits 005](audits/005-site-pages.md), [006](audits/006-player.md), [007](audits/007-backend.md) follow-ups |
-| Tests | Unit tests after the merge | 74 passed | 2026-12-20 | `npm run check`, commit `b6b1bf6` | Deploy workflow run on main |
-| Tests | Browser tests after the merge | 32 in 7 files | 2026-12-20 | installed Google Chrome in CI, commit `b6b1bf6` | Deploy workflow run on main |
-| Tests | Browser tests | 25 in 5 files (1 skips when no game is "coming soon") | 2026-12-20 | `playwright test --list`, commit `545a019` | [audit 008](audits/008-docs.md) |
+| Tests | Unit tests | 87 passed, 17 files | 2026-12-20 | `npx vitest run`, commit `6099d0a` | local run |
+| Tests | Browser tests | 32 in 7 files, 34 runs (the security start test runs for two games) | 2026-12-20 | `playwright test --list`, commit `6099d0a` | local listing; Linux and Windows jobs in CI |
+| Tests | Unit tests during audit round 2 | 31 at `545a019`, 74 at `b6b1bf6` | 2026-12-20 | `npm run check` | [audit 008](audits/008-docs.md); deploy run on main |
 | Packages | Windows runtime | 216,597,433 B (217 MB), shared by every game | pinned | SHA-256 in `web/src/runtime.json` | `runtime.json` |
 | Packages | SuperTuxKart | 94,758,766 B (95 MB); 311 MB on first play with the runtime | pinned | trimmed from the 1.5 installer, which carries about 690 MB of game data | `profiles/supertuxkart.json`, commit `767a19e` |
 | Packages | Max Payne / Half-Life: Uplink / Caesar III | 136.0 / 51.8 / 18.2 MB | pinned | SHA-256 per profile | profiles |
@@ -58,13 +56,13 @@ This machine runs the engine at roughly a fifth of the speed recorded on the App
 
 After the lighter SuperTuxKart settings and the screen-shaped resolution (`b0ebd71`, 2026-12-20, same machine and browser): SuperTuxKart ran at 37 to 38 fps at 1152x720 two minutes into a race, against 30 to 35 fps at 1024x768 before, and Max Payne started at 1280x800.
 
+The Storage page on the same browser listed 390 MB under "Games no longer in the library", the files left from the nine removed games, which that row lets a visitor remove.
+
+Still to measure: cold starts with an empty cache, a full race or level with sound, mouse capture and saves checked, the same table in Chrome on a faster machine, CPU and RAM while playing and paused, a physical controller, and Lighthouse on all four pages.
+
 ## Windows
 
 Every pull request and push to `main` also stages the site on a GitHub Windows runner and runs the page, start, save and controller browser tests in Google Chrome and Microsoft Edge (`windows` job in [`deploy.yml`](../.github/workflows/deploy.yml)). The runners have no GPU and draw WebGL in software, so this checks that wasmr works on Windows, not how fast. All speed numbers on this page come from the Mac above.
-
-The Storage page on the same browser listed 390 MB under "Games no longer in the library", the files left from the nine removed games, which the new row lets a visitor remove.
-
-Still to measure: cold starts with an empty cache, a full race or level with sound, mouse capture and saves checked, the same table in Chrome on a faster machine, CPU and RAM while playing and paused, a physical controller, and Lighthouse on all four pages.
 
 ## Speed score
 
@@ -157,4 +155,4 @@ No gain, so no cache ships ([decision 16](decisions/16-no-jit-cache.md)).
 
 ## Library features click-through (2026-12-19)
 
-Embedded Chromium at 1440 x 900: Installed filter shows its empty state; the game page measured 2 MB of saves from earlier runs; Manage with "Saves and settings" ticked showed "Frees 2 MB" and deleted both save databases; play time recorded 29,468 ms and 1 session after about a minute of Half-Life, and the library moved Half-Life first. Stored packages, Check files on a stored package, "Update available" and runtime removal need a browser with a service worker. The browser tests in CI cover stored packages through cold, interrupted and warm starts (`e2e/smoke.spec.ts`, `e2e/packages.spec.ts`) and saves (`e2e/saves.spec.ts`).
+Embedded Chromium at 1440 x 900: Installed filter shows its empty state; the game page measured 2 MB of saves from earlier runs; Manage with "Saves and settings" ticked showed "Frees 2 MB" and deleted both save databases; play time recorded 29,468 ms and 1 session after about a minute of Half-Life, and the library moved Half-Life first (the library then sorted by last played; it now lists games best first). Stored packages, Check files on a stored package, "Update available" and runtime removal need a browser with a service worker. The browser tests in CI cover stored packages through cold, interrupted and warm starts (`e2e/smoke.spec.ts`, `e2e/packages.spec.ts`) and saves (`e2e/saves.spec.ts`).

@@ -6,15 +6,15 @@ If you hold rights to anything listed here and want it removed, open a "Removal 
 
 ## wasmr itself
 
-The code in this repository is licensed under the GNU General Public License version 2 (`LICENSE`). Whether that is "version 2 only" or "version 2 or later" is not yet stated in the repository (open item below).
+The code in this repository is licensed under the GNU General Public License version 2 only (`LICENSE`; `GPL-2.0-only` in the package files).
 
 ## Engine and runtime
 
 | Component | What is hosted | Licence | Source |
 | --- | --- | --- | --- |
 | Boxedwine | `engine/jit/*`, an unmodified build of commit `c2136e3a` | GPL-2.0 (`engine/jit/LICENSE`) | https://github.com/danoon2/Boxedwine/tree/c2136e3a; build details in `engine/jit/BUILD.txt` |
-| Wine 11.0 | inside the Windows runtime, `TinyCore15Wine11.0.zip` (216,597,433 B), filesystem revision 66 as published by boxedwine.org | LGPL-2.1 | https://www.winehq.org/ |
-| Tiny Core Linux 15 | the rest of the Windows runtime | mixed; includes GPL-2.0 parts such as BusyBox | http://tinycorelinux.net/ |
+| Wine 11.0 | inside the Windows runtime, `TinyCore15Wine11.0.zip` (216,597,433 B), filesystem revision 66 as published by boxedwine.org | LGPL-2.1 | https://gitlab.winehq.org/wine/wine |
+| Tiny Core Linux 15 | the rest of the Windows runtime | mixed; includes GPL-2.0 parts such as BusyBox | http://tinycorelinux.net/15.x/x86/release/src/ |
 | Bricolage Grotesque | the site's typeface, self-hosted from `@fontsource-variable/bricolage-grotesque` | SIL Open Font License 1.1 | https://github.com/ateliertriay/bricolage |
 
 ## Games
@@ -23,7 +23,7 @@ The code in this repository is licensed under the GNU General Public License ver
 
 - Hosted file: `supertuxkart-1.5-wasmr1.zip`, 94,758,766 B.
 - Where it comes from: built by `.github/workflows/game-packages.yml` from the official `SuperTuxKart-1.5-installer-i686.exe`, whose SHA-256 is pinned in `scripts/repack-supertuxkart.sh`.
-- Changes: trimmed by wasmr with `scripts/trim-supertuxkart.py`. One track (Around the Lighthouse) and four karts (Tux, Suzanne, Wilber, Puffy) are kept with the files they reference, and every texture wider than 512 px is halved. The game program is unchanged.
+- Changes: trimmed by wasmr with `scripts/trim-supertuxkart.py`. One track (Around the Lighthouse) and four karts (Tux, Suzanne, Wilber, Puffy) are kept with the files they reference; translations, replays, challenges and Grand Prix files are dropped; every texture wider than 512 px is halved. The game program is unchanged.
 - Code licence: GNU GPL version 3 or later. Source: https://github.com/supertuxkart/stk-code/tree/1.5. Game data: the `1.5` tag of the stk-assets repository.
 - Art licences: the Around the Lighthouse track is CC BY-SA 4.0, by Jean-Manuel "samuncle" Clémençon (2012 to 2015) and Matthew Trescott (2017). The karts and the logo are mostly CC BY-SA 3.0, with some GPL parts; each asset's `licenses.txt` inside the package lists its authors.
 - Site art: the key art is a screenshot of Around the Lighthouse (CC BY-SA 4.0, authors above). The box art was made for wasmr from the SuperTuxKart logo by rastapax (CC BY-SA 3.0) and a screenshot of the same track, and is offered under CC BY-SA 3.0.
@@ -55,7 +55,6 @@ The images identify the games. They belong to their publishers, are credited on 
 - Caesar III key art: source unclear; replace it with a screenshot of the hosted demo or official art with a recorded source ([audit 008](audits/008-docs.md), L5).
 - The three demos: find each demo's original licence text from its original installer and record it here ([audit 008](audits/008-docs.md), L2).
 - `game-files` release: still holds the files of nine removed games (about 431 MB). They should be deleted ([audit 008](audits/008-docs.md), L1).
-- Windows runtime: list its main components with their licences and link the Wine 11.0 and Tiny Core 15 sources ([audit 008](audits/008-docs.md), L8).
+- Windows runtime: list its main components with their licences ([audit 008](audits/008-docs.md), L8).
 - Boxedwine source: offer an archive of `c2136e3a` from this repository's releases, next to the binary ([audit 008](audits/008-docs.md), L9).
 - Font: serve the OFL licence text with the font ([audit 008](audits/008-docs.md), L10).
-- wasmr licence: state `GPL-2.0-only` or `GPL-2.0-or-later` in README, About and CONTRIBUTING ([audit 008](audits/008-docs.md), L11).

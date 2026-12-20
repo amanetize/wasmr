@@ -32,17 +32,17 @@ Best first. Every game shares the 217 MB Windows runtime, which downloads once; 
 | Game | Edition | Own download | Controller |
 | --- | --- | --- | --- |
 | SuperTuxKart | 1.5 (2025), one track, open source | 95 MB | Yes (tested with a simulated controller) |
-| Max Payne | Demo (2001), 1024x768 | 136 MB | Yes (tested with a simulated controller) |
+| Max Payne | Demo (2001), at your screen's shape (1024x768, 1280x800 or 1280x720) | 136 MB | Yes (tested with a simulated controller) |
 | Half-Life: Uplink | Standalone mission (1999), 1024x768 | 52 MB | Yes (tested with a simulated controller) |
 | Caesar III | Demo (1998) | 18 MB | Mouse only |
 
-Nine simpler games were tried and removed because they looked dated next to these four ([decision 17](docs/decisions/17-catalogue.md)).
+Nine more games were tried and removed: eight low-resolution or pixel-art games that looked dated next to these four, and Need for Speed: Hot Pursuit 2, which never captured the mouse ([decision 17](docs/decisions/17-catalogue.md)).
 
 ## Results
 
 Measured, dated and sourced in [docs/results.md](docs/results.md). A few of them:
 
-- Tests: 74 unit tests and 32 browser tests pass on `main` at `b6b1bf6` (2026-12-20); 31 unit tests before this audit round.
+- Tests: 87 unit tests and 32 browser tests in 7 files (34 runs, as the security start test runs for two games), on 2026-12-20.
 - A hidden game pauses after 30 s: Max Payne dropped from 105% CPU to 4.7% (2026-12-19).
 - Deployed site: 134 files, 502 MiB, largest file 16 MiB against Pages' 25 MiB limit (deploy run 29, 2026-12-20).
 - Two security audits, each with a separate verifier pass. Audit 001: 8 of 15 candidates confirmed, all fixed. Audit 002: 5 of 20 confirmed, all fixed; two hardening items wait on a repository or Sentry setting ([audits](docs/audits/README.md)).
@@ -91,13 +91,15 @@ Error reports go to [Sentry](https://sentry.io), and only when a DSN is set at b
 web/          site: library, game page, Storage page, About page, player (TypeScript, Vite)
 profiles/     one JSON file per game: launch settings, art, requirements, checksums
 engine/jit/   Boxedwine WebAssembly build (GPL-2.0, see its README)
-scripts/      packaging, staging, deploy checks, local server
+scripts/      packaging, staging, deploy checks, local server, icons
+tools/deploy/ Wrangler, locked for the deploy job
 docs/         architecture, results, decisions, audits, credits
+.github/      CI workflows, issue and pull request templates
 ```
 
 ## Licence and takedown
 
-- wasmr's own code is licensed under the [GNU GPL v2](LICENSE).
+- wasmr's own code is licensed under the [GNU GPL v2 only](LICENSE).
 - The Boxedwine engine in `engine/jit/` is GPL-2.0; its [README](engine/jit/README.md) links the source.
 - SuperTuxKart is open source: code under GPL-3.0-or-later, art under CC BY-SA. The other three games are freely distributed demos, hosted as the Boxedwine project repackaged them; their names and art belong to their rights holders. Sources and terms for every file: [credits and licences](docs/credits-and-licences.md).
 - Type: [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) (SIL Open Font License).

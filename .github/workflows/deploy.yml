@@ -7,10 +7,11 @@
 #   CLOUDFLARE_ACCOUNT_ID  shown on the Cloudflare dashboard's account home page
 # Optional repository variable SENTRY_DSN turns on error reports.
 #
-# Two jobs. "build" runs all project code (npm packages, tests, packaging) with no secrets.
-# "deploy" receives only the finished site and the Cloudflare token, and runs nothing but
-# Wrangler, installed from its own lockfile (tools/deploy) without install scripts, so a
-# compromised dev dependency can't reach the token.
+# Three jobs. "build" runs all project code (npm packages, tests, packaging) with no secrets.
+# "windows" stages the same site on a Windows runner and runs browser tests in Chrome and Edge,
+# also with no secrets. "deploy" waits for both, receives only the finished site and the
+# Cloudflare token, and runs nothing but Wrangler, installed from its own lockfile (tools/deploy)
+# without install scripts, so a compromised dev dependency can't reach the token.
 # Deploys happen only from main (pushes, or a manual run on main).
 #
 # Actions are pinned to commit SHAs (Dependabot keeps them current).
@@ -93,7 +94,7 @@ jobs:
           path: runtime/downloads
           key: game-files-${{ hashFiles('runtime/catalog.sha256') }}
           restore-keys: game-files-
-          # The Windows job reads the same cache, so the files are downloaded once.
+          # The Windows job restores the same cache, so it reuses files an earlier run downloaded.
           enableCrossOsArchive: true
 
       - name: Download and verify game files

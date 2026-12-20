@@ -13,8 +13,14 @@ export function artName(src: string): string {
   return src.replace(/^.*\//, "").replace(/\.[a-z0-9]+$/i, "");
 }
 
-function srcset(kind: ArtKind, name: string, ext: string): string {
-  return WIDTHS[kind].map((w) => `/img/${kind}/${name}-${w}.${ext} ${w}w`).join(", ");
+/** Widths built for a source this wide: never wider than the original, and at least the smallest. */
+export function widthsFor(kind: ArtKind, sourceWidth: number): number[] {
+  const fit = WIDTHS[kind].filter((w) => w <= sourceWidth);
+  return fit.length ? fit : [WIDTHS[kind][0]];
+}
+
+function srcset(kind: ArtKind, name: string, ext: string, widths: number[]): string {
+  return widths.map((w) => `/img/${kind}/${name}-${w}.${ext} ${w}w`).join(", ");
 }
 
 /**
@@ -27,6 +33,7 @@ export function picture(
   opts: { sizes: string; width: number; height: number; alt?: string; className?: string; lazy?: boolean; priority?: boolean },
 ): HTMLPictureElement {
   const name = artName(src);
+  const widths = widthsFor(kind, opts.width);
   const pic = document.createElement("picture");
   for (const [type, ext] of [
     ["image/avif", "avif"],
@@ -34,12 +41,12 @@ export function picture(
   ] as const) {
     const s = document.createElement("source");
     s.type = type;
-    s.srcset = srcset(kind, name, ext);
+    s.srcset = srcset(kind, name, ext, widths);
     s.sizes = opts.sizes;
     pic.append(s);
   }
   const img = document.createElement("img");
-  img.src = `/img/${kind}/${name}-${WIDTHS[kind][1]}.webp`;
+  img.src = `/img/${kind}/${name}-${widths[Math.min(1, widths.length - 1)]}.webp`;
   img.alt = opts.alt ?? "";
   img.width = opts.width;
   img.height = opts.height;

@@ -27,14 +27,14 @@
 
       <div class="frame-wrap" id="frame-wrap"></div>
 
-      <div class="overlay loader" id="loader" role="status" aria-live="polite">
+      <div class="overlay loader" id="loader">
         <div class="backdrop" id="loader-backdrop" aria-hidden="true"></div>
         <div class="loader-inner">
           <img class="box loader-box" id="loader-box" alt="" hidden />
           <div>
             <h2 id="loader-title"></h2>
             <ol class="steps" id="steps"></ol>
-            <div class="bar" aria-hidden="true"><div class="bar-fill" id="bar-fill"></div></div>
+            <div class="bar" role="progressbar" aria-label="Download progress" aria-valuemin="0" aria-valuemax="100"><div class="bar-fill" id="bar-fill"></div></div>
             <p class="loader-detail" id="loader-detail"></p>
             <ul class="keys" id="loader-keys" aria-label="Controls"></ul>
             <p class="notice in-loader" id="browser-hint" role="note" hidden></p>
@@ -46,6 +46,7 @@
         </div>
       </div>
 
+      <p class="visually-hidden" id="loader-status" role="status"></p>
 
       <div class="overlay message" id="message" hidden>
         <div class="message-card" role="dialog" aria-labelledby="message-title">

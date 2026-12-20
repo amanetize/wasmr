@@ -39,3 +39,27 @@ test("a game played without the mouse hides the pointer while it rests", async (
   await page.mouse.move(box.x + box.width / 2 + 20, box.y + box.height / 2);
   expect(await hidden()).toBe(false);
 });
+
+test("download progress is a progress bar, and steps are announced once each", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.addInitScript(() => {
+    const w = window as unknown as { __announced: string[] };
+    w.__announced = [];
+    document.addEventListener("DOMContentLoaded", () => {
+      const status = document.getElementById("loader-status")!;
+      new MutationObserver(() => w.__announced.push(status.textContent ?? "")).observe(status, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+    });
+  });
+  await page.goto("/play?game=halflife");
+  await expect(page.getByRole("progressbar", { name: "Download progress" })).toHaveAttribute("aria-valuenow", /\d+/, {
+    timeout: 60_000,
+  });
+  await expect(page.locator(".step").nth(3)).toHaveClass(/active|done/, { timeout: 150_000 });
+  const announced = await page.evaluate(() => (window as unknown as { __announced: string[] }).__announced);
+  expect(announced.length).toBeLessThanOrEqual(5);
+  expect(announced).toContain("Download the game…");
+});

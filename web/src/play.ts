@@ -39,6 +39,7 @@ const loader = $("loader");
 const stepsEl = $("steps");
 const barFill = $("bar-fill");
 const detail = $("loader-detail");
+const loaderStatus = $("loader-status");
 const message = $("message");
 const toast = $("toast");
 const muteBtn = $<HTMLButtonElement>("btn-mute");
@@ -80,15 +81,28 @@ function renderSteps(): void {
   );
 }
 
+/** Announce a step to screen readers only when it starts or fails, not on every progress tick. */
+function announceStep(i: number, s: StepState): void {
+  const text = s === "active" ? `${STEPS[i]}…` : s === "error" ? `${STEPS[i]}: failed` : "";
+  if (text && loaderStatus.textContent !== text) loaderStatus.textContent = text;
+}
+
 function setStep(i: number, s: StepState): void {
   stepState[i] = s;
   for (let j = 0; j < i; j++) if (stepState[j] !== "error") stepState[j] = "done";
   renderSteps();
+  announceStep(i, s);
 }
 
 function setBar(fraction: number | null): void {
-  barFill.parentElement!.classList.toggle("indeterminate", fraction == null);
+  const bar = barFill.parentElement as HTMLElement;
+  bar.classList.toggle("indeterminate", fraction == null);
   barFill.style.width = fraction == null ? "" : `${Math.round(fraction * 1000) / 10}%`;
+  if (fraction == null) bar.removeAttribute("aria-valuenow");
+  else {
+    const percent = String(Math.floor(fraction * 100));
+    if (bar.getAttribute("aria-valuenow") !== percent) bar.setAttribute("aria-valuenow", percent);
+  }
 }
 
 function showMessage(title: string, text: string, actions: { label: string; primary?: boolean; onClick: () => void }[]): void {

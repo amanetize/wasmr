@@ -37,7 +37,6 @@ const loader = $("loader");
 const stepsEl = $("steps");
 const barFill = $("bar-fill");
 const detail = $("loader-detail");
-const veil = $("capture-veil");
 const message = $("message");
 const toast = $("toast");
 const muteBtn = $<HTMLButtonElement>("btn-mute");
@@ -175,19 +174,18 @@ function prepareEngineDocument(doc: Document): void {
   doc.addEventListener("pointerlockchange", () => {
     const locked = !!doc.pointerLockElement;
     playbar.classList.toggle("autohide", locked);
-    if (locked) veil.hidden = true;
-    else if (running && !paused && wantsMouse() && Date.now() > expectUnlockUntil) askForMouse();
+    if (!locked && running && !paused && wantsMouse() && Date.now() > expectUnlockUntil) mouseHint();
   });
   watchGameCursor(doc);
   doc.addEventListener("pointerlockerror", () => {
-    // Some embedded browsers refuse mouse capture; don't keep a layer over the game that can never clear.
+    // Some browsers refuse mouse capture. The game still gets clicks; stop asking.
     lockWorks = false;
-    veil.hidden = true;
   });
 }
 
 function startEngine(): void {
   running = false;
+  delete stage.dataset.state;
   paused = false;
   frame?.remove();
   frame = el("iframe", {
@@ -255,10 +253,9 @@ function startEngine(): void {
 }
 
 /**
- * Lift the loader and show "Click to play" over the running game. The veil lets
- * clicks through, so the player's first click lands inside the game frame: the
- * engine only starts sound, and the browser only allows mouse capture, after a
- * click there.
+ * Lift the loader and hand the game straight to the player. Nothing sits over the
+ * game: the first click lands inside the game frame, which is what lets the engine
+ * start sound and the browser allow mouse capture.
  */
 function reveal(): void {
   setStep(4, "done");
@@ -270,10 +267,8 @@ function reveal(): void {
     loader.hidden = true;
     loader.classList.remove("fade-out");
   }, 400);
-  showVeil(
-    "Click to play",
-    captureAllowed() ? "When the game needs the mouse, it takes it. Press Esc to get it back." : "Click anywhere to start the sound.",
-  );
+  stage.dataset.state = "running";
+  showToast(captureAllowed() ? "Click the game to start. Press Esc to get the mouse back." : "Click the game to start the sound.");
   focusGame();
   noteInput();
   // Window-level capture runs inside the player's click, before the engine's own handlers.
@@ -285,13 +280,16 @@ function reveal(): void {
       if (!running || paused) return;
       const canvas = engineDoc()?.getElementById("canvas") as HTMLCanvasElement | null;
       if (canvas && !engineDoc()?.pointerLockElement && wantsMouse()) {
-        const r = canvas.requestPointerLock() as unknown as Promise<void> | undefined;
-        r?.catch?.(() => {
+        // The click itself always reaches the game; capture is a bonus some browsers refuse.
+        try {
+          const r = canvas.requestPointerLock() as unknown as Promise<void> | undefined;
+          r?.catch?.(() => {
+            lockWorks = false;
+          });
+        } catch {
           lockWorks = false;
-          veil.hidden = true;
-        });
+        }
       }
-      if (!wantsMouse()) veil.hidden = true;
     },
     true,
   );
@@ -315,8 +313,9 @@ function wantsMouse(): boolean {
   return captureAllowed() && !!canvas && canvas.style.cursor === "none";
 }
 
-function askForMouse(): void {
-  showVeil("Click to use the mouse", "The game uses the mouse to look around. Press Esc to get it back.");
+/** The game wants the mouse but doesn't have it (e.g. after Esc). A hint, never a layer over the game. */
+function mouseHint(): void {
+  showToast("Click the game to use the mouse. Press Esc to get it back.");
 }
 
 /** Follow the game's cursor: capture when it hides it, give the mouse back when it shows it. */
@@ -326,21 +325,14 @@ function watchGameCursor(doc: Document): void {
   new MutationObserver(() => {
     if (!running || paused) return;
     if (wantsMouse()) {
-      if (!doc.pointerLockElement) askForMouse();
+      if (!doc.pointerLockElement) mouseHint();
     } else {
       if (doc.pointerLockElement) {
         expectUnlockUntil = Date.now() + 1000;
         doc.exitPointerLock();
       }
-      if ($("capture-title").textContent !== "Click to play") veil.hidden = true;
     }
   }).observe(canvas, { attributes: true, attributeFilter: ["style"] });
-}
-
-function showVeil(title: string, sub: string): void {
-  $("capture-title").textContent = title;
-  $("capture-sub").textContent = sub;
-  veil.hidden = false;
 }
 
 let traced = 0;
@@ -381,7 +373,6 @@ function pause(reason: "hidden" | "idle"): void {
   paused = true;
   padInput?.releaseAll();
   tracker?.stop();
-  veil.hidden = true;
   engine()?.Module?.pauseMainLoop?.();
   void audioContext()?.suspend();
   engineDoc()?.exitPointerLock?.();
@@ -403,7 +394,7 @@ function resume(): void {
   hideMessage();
   engine()?.Module?.resumeMainLoop?.();
   if (!muted) void audioContext()?.resume();
-  if (wantsMouse() && !engineDoc()?.pointerLockElement) askForMouse();
+  if (wantsMouse() && !engineDoc()?.pointerLockElement) mouseHint();
   focusGame();
   noteInput();
 }
@@ -507,7 +498,6 @@ document.addEventListener("fullscreenchange", () => {
   // Switching fullscreen can drop mouse capture; that's not the player pressing Esc, so no prompt.
   // The next click in the game captures again if the game wants the mouse.
   expectUnlockUntil = Date.now() + 1500;
-  if (running && $("capture-title").textContent !== "Click to play") veil.hidden = true;
   stage.classList.toggle("is-fullscreen", on);
   $("fullscreen-label").textContent = on ? "Exit fullscreen" : "Fullscreen";
 });

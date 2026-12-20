@@ -30,7 +30,7 @@ test("controller buttons and sticks reach the game", async ({ page }) => {
   test.setTimeout(180_000);
   await fakePad(page);
   await page.goto("/play?game=halflife");
-  await expect(page.locator("#capture-veil")).toBeVisible({ timeout: 150_000 });
+  await expect(page.locator("#stage[data-state=running]")).toBeAttached({ timeout: 150_000 });
   const frame = page.frames().find((f) => f.url().includes("/engine/boxedwine"))!;
   // Record what the controller sends into the game.
   await frame.evaluate(() => {

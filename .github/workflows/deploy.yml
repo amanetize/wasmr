@@ -5,17 +5,19 @@
 # Needs two repository secrets (Settings → Secrets and variables → Actions):
 #   CLOUDFLARE_API_TOKEN   a token with the "Cloudflare Pages: Edit" permission
 #   CLOUDFLARE_ACCOUNT_ID  shown on the Cloudflare dashboard's account home page
+# Optional repository variable SENTRY_DSN turns on error reports.
 #
 # Two jobs. "build" runs all project code (npm packages, tests, packaging) with no secrets.
 # "deploy" receives only the finished site and the Cloudflare token, and runs nothing but
-# Wrangler, installed from its own lockfile (tools/deploy) without install scripts. A
-# compromised dev dependency therefore can't reach the token (records/security-audit-001.md, C8).
+# Wrangler, installed from its own lockfile (tools/deploy) without install scripts, so a
+# compromised dev dependency can't reach the token.
 # Deploys happen only from main (pushes, or a manual run on main).
 #
 # Actions are pinned to commit SHAs (Dependabot keeps them current).
 #
-# Game files are not in git: scripts/package.mjs downloads them from boxedwine.org, checks
-# each against its pinned SHA-256, and splits it into pieces. Downloads are cached between runs.
+# Game files are not in git: scripts/package.mjs downloads them (this repository's game-files
+# release first, then each file's source), checks each against its pinned SHA-256 and splits it
+# into pieces. Downloads are cached between runs.
 name: Deploy
 
 on:
@@ -226,8 +228,7 @@ jobs:
           --commit-dirty=false
 
       # Every deployment stays reachable at its own <hash>.wasmr.pages.dev address. Keep the
-      # 3 newest (quick rollbacks) and delete the rest, so old bugs don't stay live
-      # (records/security-audit-001.md, C4).
+      # 3 newest for quick rollbacks and delete the rest, so old bugs don't stay live.
       - name: Delete old deployments (keep 3)
         run: |
           api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PAGES_PROJECT/deployments"

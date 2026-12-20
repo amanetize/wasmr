@@ -14,7 +14,7 @@ mkdir -p "$out/engine"
 cp -R "$here/web/dist/." "$out/"
 cp "$here"/engine/jit/boxedwine.{js,wasm,css} "$here"/engine/jit/boxedwine-shell.js "$here"/engine/jit/fsfs.js "$out/engine/"
 # The engine page gets one addition: web/public/engine/guard.js (served from web/dist) runs
-# before any engine script. See that file and records/security-audit-001.md.
+# before any engine script.
 node -e '
 const fs = require("fs");
 const html = fs.readFileSync(process.argv[1], "utf8");
@@ -23,9 +23,8 @@ if (at < 0 || !fs.existsSync(process.argv[3])) { console.error("stage-site: cann
 fs.writeFileSync(process.argv[2], html.slice(0, at) + "<script src=guard.js></script>" + html.slice(at));
 ' "$here/engine/jit/boxedwine.html" "$out/engine/boxedwine.html" "$out/engine/guard.js"
 # Boxedwine asks for an optional pre-built JIT cache: wasm-jit-modules.zip, or
-# <app>-jit-modules.zip for games mounted with app=. A recorded cache made start-up no
-# faster and added 36 MB (records/jit-cache.md), so ship empty ones: an empty zip
-# means "no cache" to the engine, instead of a 404.
+# <app>-jit-modules.zip for games mounted with app=. Ship empty ones: the engine reads an
+# empty zip as no cache, instead of getting a 404.
 node -e '
 const fs = require("fs"), path = require("path");
 const empty = Buffer.concat([Buffer.from("PK\x05\x06"), Buffer.alloc(18)]);

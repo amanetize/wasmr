@@ -55,7 +55,7 @@ for (const { id, runningWithin } of STARTS)
     expect(failed).toEqual([]);
   });
 
-// The engine page must not take its setup from a crafted link (records/security-audit-001.md, C1/C2).
+// The engine page must not take its setup from a crafted link.
 const INJECT = "overlayBase=http%3A%2F%2F%5B%3Cb%20id%3Dinjected%3Ex%3C%2Fb%3E";
 
 test("opening the engine page directly sends you to the library", async ({ page }) => {

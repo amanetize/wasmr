@@ -13,15 +13,17 @@ rm -rf "$out"
 mkdir -p "$out/engine"
 cp -R "$here/web/dist/." "$out/"
 cp "$here"/engine/jit/boxedwine.{js,wasm,css} "$here"/engine/jit/boxedwine-shell.js "$here"/engine/jit/fsfs.js "$out/engine/"
-# The engine page gets one addition: web/public/engine/guard.js (served from web/dist) runs
-# before any engine script.
+# The engine page gets two additions, served from web/dist, that run before any engine script:
+# web/public/engine/guard.js checks the address, then gl-stream.js keeps streamed graphics
+# data from stalling the browser.
 node -e '
 const fs = require("fs");
 const html = fs.readFileSync(process.argv[1], "utf8");
 const at = html.indexOf("<script");
-if (at < 0 || !fs.existsSync(process.argv[3])) { console.error("stage-site: cannot add guard.js"); process.exit(1); }
-fs.writeFileSync(process.argv[2], html.slice(0, at) + "<script src=guard.js></script>" + html.slice(at));
-' "$here/engine/jit/boxedwine.html" "$out/engine/boxedwine.html" "$out/engine/guard.js"
+const added = ["guard.js", "gl-stream.js"];
+if (at < 0 || added.some((f) => !fs.existsSync(process.argv[3] + "/" + f))) { console.error("stage-site: cannot add " + added.join(" and ")); process.exit(1); }
+fs.writeFileSync(process.argv[2], html.slice(0, at) + added.map((f) => "<script src=" + f + "></script>").join("") + html.slice(at));
+' "$here/engine/jit/boxedwine.html" "$out/engine/boxedwine.html" "$out/engine"
 # Boxedwine asks for an optional pre-built JIT cache: wasm-jit-modules.zip, or
 # <app>-jit-modules.zip for games mounted with app=. Ship empty ones: the engine reads an
 # empty zip as no cache, instead of getting a 404.

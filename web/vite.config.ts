@@ -11,7 +11,7 @@ function engineCacheName(): string {
   for (const f of ["boxedwine.js", "boxedwine.wasm", "boxedwine-shell.js", "boxedwine.css", "fsfs.js"]) {
     h.update(readFileSync(resolve(import.meta.dirname, "../engine/jit", f)));
   }
-  h.update(readFileSync(resolve(import.meta.dirname, "public/engine/guard.js")));
+  for (const f of ["guard.js", "gl-stream.js"]) h.update(readFileSync(resolve(import.meta.dirname, "public/engine", f)));
   h.update(readFileSync(resolve(import.meta.dirname, "public/offline.html")));
   return ENGINE_CACHE_PREFIX + h.digest("hex").slice(0, 12);
 }

@@ -44,3 +44,12 @@ describe("the guard check itself", () => {
     expect(() => runGuard(engineUrl(withLaunch({ setup: [`reg add ${"x".repeat(1000)}`] })))).toThrow("engine page blocked");
   });
 });
+
+describe("every resolution a game can start at passes the guard", () => {
+  const cases = GAMES.flatMap((g) => (g.launch.altResolutions ?? []).map((r) => [g.id, r, g] as const));
+  it.each(cases.length ? cases : [["none", "", GAMES[0]] as const])("%s at %s", (_id, resolution, game) => {
+    const address = engineUrl(game, resolution || game.launch.resolution);
+    expect(runGuard(address)).toBe(address);
+    expect(address).not.toMatch(/%7B(width|height)%7D/);
+  });
+});

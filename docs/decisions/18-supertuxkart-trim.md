@@ -1,6 +1,6 @@
 # 18. Trim SuperTuxKart to one track and four karts
 
-Date: 2026-12-20. Status: in force.
+Date: 2026-12-20, settings added the same day. Status: in force.
 
 ## Context
 
@@ -10,15 +10,18 @@ SuperTuxKart 1.5's Windows installer carries about 690 MB of game data. With the
 
 `.github/workflows/game-packages.yml` downloads the official `SuperTuxKart-1.5-installer-i686.exe` (SHA-256 pinned in `scripts/repack-supertuxkart.sh`), and `scripts/trim-supertuxkart.py` keeps the Around the Lighthouse track, four karts (Tux, Suzanne, Wilber, Puffy) and the files they reference, and halves every texture wider than 512 px. The game program is unchanged. The result, `supertuxkart-1.5-wasmr1.zip`, is 94,758,766 bytes and is pinned in `profiles/supertuxkart.json`.
 
+The game starts with its lighter graphics settings, set on its command line in the profile: no particles, no animated drivers, no shadows, no anisotropic filtering, no dynamic lights and no HD textures. The game runs as an emulated x86 PC at about 300 to 400 million instructions per second, the speed of a PC from around 2000, so the processor, not the graphics card, limits the frame rate; each of these settings saves processor work in every frame.
+
 ## Options considered
 
 - The full game: about 7 times larger.
+- Fewer rival karts: less work per frame, but a thinner race. Three rivals stay.
 
 ## Consequences
 
 - First play of SuperTuxKart downloads 311 MB (runtime plus game).
 - The trimmed package is a modified copy under GPL-3.0-or-later and CC BY-SA, which brings licence duties: the licence text, a source pointer and a statement of changes ([credits](../credits-and-licences.md), open items).
-- Frame rate on a desktop machine is not yet recorded ([results](../results.md)).
+- Frame rate is recorded per machine in [results](../results.md).
 
 ## Source
 

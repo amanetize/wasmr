@@ -17,8 +17,14 @@ export interface GameProfile {
   package: { file: string; mount: "app" | "overlay"; bytes: number; sha256: string; source: string; version: string };
   launch: {
     program: string;
+    /** `{width}` and `{height}` here and in `setup` become the resolution picked at launch. */
     args?: string;
     resolution: string;
+    /**
+     * Other resolutions the game supports. At launch wasmr picks the one whose shape is
+     * closest to the player's screen, so fullscreen fills it.
+     */
+    altResolutions?: string[];
     bpp: number;
     registry?: string;
     /**
@@ -63,10 +69,26 @@ export function findGame(id: string | null): GameProfile | undefined {
   return GAMES.find((g) => g.id === id);
 }
 
-export function engineUrl(game: GameProfile): string {
+/** The game's resolution whose width-to-height ratio is closest to the screen's. Ties keep the first listed. */
+export function pickResolution(game: GameProfile, screenWidth: number, screenHeight: number): string {
+  const options = [game.launch.resolution, ...(game.launch.altResolutions ?? [])];
+  if (!(screenWidth > 0 && screenHeight > 0)) return options[0];
+  const target = Math.log(screenWidth / screenHeight);
+  const distance = (r: string) => {
+    const [w, h] = r.split("x").map(Number);
+    return Math.abs(Math.log(w / h) - target);
+  };
+  return options.reduce((best, r) => (distance(r) < distance(best) - 1e-9 ? r : best));
+}
+
+export function engineUrl(game: GameProfile, resolution = game.launch.resolution): string {
   const q = new URLSearchParams();
   q.set(game.package.mount, game.package.file);
-  const { program, args, setup } = game.launch;
+  const [width, height] = resolution.split("x");
+  const fill = (text: string) => text.replaceAll("{width}", width).replaceAll("{height}", height);
+  const program = game.launch.program;
+  const args = game.launch.args && fill(game.launch.args);
+  const setup = game.launch.setup?.map(fill);
   if (setup?.length) {
     // One command line: cmd runs the setup commands, then the game.
     q.set("p", "cmd");
@@ -75,7 +97,7 @@ export function engineUrl(game: GameProfile): string {
     q.set("p", program);
     if (args) q.set("args", args);
   }
-  q.set("resolution", game.launch.resolution);
+  q.set("resolution", resolution);
   q.set("bpp", String(game.launch.bpp));
   if (game.launch.registry) q.set("registry", game.launch.registry);
   if (game.launch.scaling) q.set("scale", game.launch.scaling);

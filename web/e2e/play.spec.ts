@@ -65,7 +65,7 @@ test("download progress is a progress bar, and steps are announced once each", a
     });
   });
   await page.goto("/play?game=halflife");
-  await expect(page.getByRole("progressbar", { name: "Download progress" })).toHaveAttribute("aria-valuenow", /\d+/, {
+  await expect(page.getByRole("progressbar", { name: "Loading progress" })).toHaveAttribute("aria-valuenow", /\d+/, {
     timeout: 60_000,
   });
   await expect(page.locator(".step").nth(3)).toHaveClass(/active|done/, { timeout: 150_000 });

@@ -1,6 +1,6 @@
 # 08. Pause when hidden or idle; never unload
 
-Date: 2026-12-19. Status: in force. Supersedes the plan to stop the emulator after 15 minutes idle.
+Date: 2026-12-19, changed 2026-12-20. Status: in force. Supersedes the plan to stop the emulator after 15 minutes idle.
 
 ## Context
 
@@ -8,14 +8,16 @@ The System Shock 2 demo, left untouched for about an hour in a hidden pane, stil
 
 ## Decision
 
-- Tab hidden for 30 s: call `Module.pauseMainLoop()` and suspend audio.
-- No input for 5 minutes while visible: pause with a "Still playing?" card.
+- Tab hidden for 30 s: call `Module.pauseMainLoop()` and suspend audio. Showing the tab again carries on.
+- No input for 5 minutes while visible: pause the same way. The next key, click, mouse move or controller press carries on.
+- Show nothing while paused. A card asking to resume was dropped on 2026-12-20: it was one more click for the player and gave nothing back.
 - Never unload the game automatically.
 
 ## Options considered
 
 - Stop the emulator after 15 minutes idle: frees RAM, but loses unsaved progress and costs a full restart.
 - Pause at once when hidden: interrupts quick tab switches.
+- A "Paused" card with a Resume button: tells the player what happened, but costs a click every time they come back.
 
 ## Consequences
 

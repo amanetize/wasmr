@@ -7,7 +7,7 @@
   "genre": "Kart racing",
   "developer": "SuperTuxKart team",
   "tagline": "Race Tux around a stormy lighthouse in a 2025 kart racer.",
-  "description": "A full 3D kart racer released in 2025, running here as the real Windows game. Three laps around the Lighthouse track against three rivals, with power-ups, drifting and nitro. Open source: code under the GPL, art under Creative Commons.",
+  "description": "A full 3D kart racer released in 2025, running here as the real Windows game. Three laps around the Lighthouse track against the clock, with power-ups, drifting and nitro. Open source: code under the GPL, art under Creative Commons.",
   "boxart": {
     "src": "boxart/supertuxkart.jpg",
     "width": 800,
@@ -32,7 +32,7 @@
   },
   "launch": {
     "program": "supertuxkart.exe",
-    "args": "--render-driver=directx9 --screensize={width}x{height} -N --track=lighthouse --laps=3 --kart=tux --ai=suzanne,wilber,puffy --disable-particles --disable-animated-characters --shadows=0 --anisotropic=0 --disable-dynamic-lights --disable-hd-textures",
+    "args": "--render-driver=directx9 --screensize={width}x{height} -N --track=lighthouse --laps=3 --kart=tux --numkarts=1 --disable-particles --disable-animated-characters --shadows=0 --anisotropic=0 --disable-dynamic-lights --disable-hd-textures",
     "resolution": "1024x768",
     "altResolutions": [
       "1152x720",

@@ -293,6 +293,58 @@ export async function removeFiles(files: FileSpec[]): Promise<number> {
   return freed;
 }
 
+/** A stored game file or piece that no current game uses. */
+export interface LeftoverEntry {
+  cache: string;
+  path: string;
+  bytes: number;
+}
+
+/**
+ * Of the stored game files and pieces, those that belong to none of `keep`: files of games removed
+ * from the library, older versions of a game's file, and pieces of downloads that never finished.
+ */
+export function leftoverPaths(files: string[], pieces: string[], keep: FileSpec[]): { files: string[]; pieces: string[] } {
+  const keepFiles = new Set(keep.map((f) => f.url));
+  const keepPieces = keep.map(piecesUrl);
+  return {
+    files: files.filter((p) => !keepFiles.has(p)),
+    pieces: pieces.filter((p) => !keepPieces.some((base) => p.startsWith(base))),
+  };
+}
+
+/** Stored game files and pieces that none of `keep` uses, with their sizes. */
+export async function leftoverCacheEntries(keep: FileSpec[]): Promise<LeftoverEntry[]> {
+  if (!(await registerServiceWorker())) return [];
+  const games = await caches.open(GAMES_CACHE);
+  const pieces = await caches.open(PIECES_CACHE);
+  const paths = async (c: Cache) => (await c.keys()).map((r) => new URL(r.url).pathname);
+  const found = leftoverPaths(await paths(games), await paths(pieces), keep);
+  const out: LeftoverEntry[] = [];
+  for (const [name, cache, list] of [
+    [GAMES_CACHE, games, found.files],
+    [PIECES_CACHE, pieces, found.pieces],
+  ] as const) {
+    for (const path of list) {
+      const res = await cache.match(path);
+      const length = Number(res?.headers.get("Content-Length"));
+      out.push({ cache: name, path, bytes: length > 0 ? length : ((await res?.blob())?.size ?? 0) });
+    }
+  }
+  return out;
+}
+
+/** Delete leftover game files and pieces, and forget their installed versions. */
+export async function removeCacheEntries(entries: LeftoverEntry[]): Promise<void> {
+  if (!entries.length || !(await registerServiceWorker())) return;
+  const installed = readInstalled();
+  for (const e of entries) {
+    await (await caches.open(e.cache)).delete(e.path);
+    delete installed[e.path];
+  }
+  writeInstalled(installed);
+}
+
 /** A stored file whose version differs from the catalogue's is out of date. */
 export async function updateAvailable(f: FileSpec): Promise<boolean> {
   if (!(await isCached(f.url))) return false;

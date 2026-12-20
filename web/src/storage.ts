@@ -3,7 +3,7 @@
 // game files live in Cache Storage (packages.ts); play history in localStorage (stats.ts).
 
 import { GAMES, type GameProfile, gameFile, RUNTIME_FILE, saveDatabases } from "./catalog";
-import { isCached, removeFiles } from "./packages";
+import { isCached, type LeftoverEntry, leftoverCacheEntries, removeCacheEntries, removeFiles } from "./packages";
 import { openExisting } from "./saves";
 
 export interface GameStorage {
@@ -124,4 +124,43 @@ export function planBytes(plan: RemovePlan, summary: StorageSummary): number {
     if (plan.saves) n += s.saves;
   }
   return n;
+}
+
+/** Files kept from games that are no longer in the library. */
+export interface Leftovers {
+  entries: LeftoverEntry[];
+  databases: string[];
+  bytes: number;
+}
+
+/** The engine's save database names: /root or /d_drive, then the game's mount and file. */
+const SAVE_DATABASE = /^\/(root|d_drive)\/(app|overlay)\/[^/]+$/;
+
+/** Of the browser's database names, the save databases that no current game owns. */
+export function leftoverDatabases(names: string[], games: GameProfile[] = GAMES): string[] {
+  const owned = new Set(games.flatMap(saveDatabases));
+  return names.filter((n) => SAVE_DATABASE.test(n) && !owned.has(n));
+}
+
+/**
+ * Game files, unfinished downloads and saves that belong to no game in the library, for the
+ * Storage page to show as one row and remove with removeLeftovers.
+ */
+export async function findLeftovers(): Promise<Leftovers> {
+  const entries = await leftoverCacheEntries([RUNTIME_FILE, ...GAMES.map(gameFile)]);
+  let names: string[] = [];
+  try {
+    names = ((await indexedDB.databases?.()) ?? []).map((d) => d.name ?? "");
+  } catch {
+    /* listing databases is not available */
+  }
+  const databases = leftoverDatabases(names);
+  let bytes = entries.reduce((n, e) => n + e.bytes, 0);
+  for (const name of databases) bytes += (await databaseBytes(name)).bytes;
+  return { entries, databases, bytes };
+}
+
+export async function removeLeftovers(found: Leftovers): Promise<void> {
+  await removeCacheEntries(found.entries);
+  for (const name of found.databases) await deleteDatabase(name);
 }

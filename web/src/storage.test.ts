@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GAMES } from "./catalog";
-import { othersInstalled, planBytes, type StorageSummary, savesBytes } from "./storage";
+import { GAMES, gameFile, piecesUrl, RUNTIME_FILE, saveDatabases } from "./catalog";
+import { leftoverPaths } from "./packages";
+import { leftoverDatabases, othersInstalled, planBytes, type StorageSummary, savesBytes } from "./storage";
 
 const [a, b, c] = GAMES;
 const summary: StorageSummary = {
@@ -57,5 +58,22 @@ describe("savesBytes", () => {
     expect(await savesBytes(a)).toEqual({ bytes: 0, exists: false });
     expect(aborted.length).toBeGreaterThan(0);
     expect(deleteDatabase).not.toHaveBeenCalled();
+  });
+});
+
+describe("leftovers", () => {
+  it("finds save databases that no current game owns", () => {
+    const mine = saveDatabases(a);
+    const names = [...mine, "/root/overlay/web-nfshp2.zip", "/d_drive/app/old-game.zip", "wasmr-other", "/root/overlay/x/y"];
+    expect(leftoverDatabases(names)).toEqual(["/root/overlay/web-nfshp2.zip", "/d_drive/app/old-game.zip"]);
+  });
+  it("finds stored files and pieces that no current game uses", () => {
+    const keep = [RUNTIME_FILE, gameFile(a)];
+    const files = [RUNTIME_FILE.url, gameFile(a).url, "/engine/removed-game.zip"];
+    const pieces = [`${piecesUrl(gameFile(a))}00.bin`, "/packages/0123456789abcdef/00.bin"];
+    expect(leftoverPaths(files, pieces, keep)).toEqual({
+      files: ["/engine/removed-game.zip"],
+      pieces: ["/packages/0123456789abcdef/00.bin"],
+    });
   });
 });

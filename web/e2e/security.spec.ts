@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 // Plays a game to its first frame and the first click (which starts audio and
-// mouse capture), checks that click lands in the game with nothing over it, and fails on any Content Security Policy violation in the page
+// mouse capture), checks that click lands in the game with nothing over it and that the engine may
+// hide the cursor, and fails on any Content Security Policy violation in the page
 // or the engine frame, or any request that fails (4xx/5xx). Also checks cross-origin
 // isolation, which the engine needs.
 test("a game starts with no security policy violations", async ({ page }) => {
@@ -33,6 +34,14 @@ test("a game starts with no security policy violations", async ({ page }) => {
   });
   await page.mouse.click(x, y);
   expect(await frame.evaluate(() => (window as unknown as { __clicks: number }).__clicks)).toBeGreaterThan(0);
+  // The engine was started allowed to hide the cursor (games that hide theirs don't show the Mac
+  // cursor on top), and its own capture-on-every-click box is off again afterwards.
+  const engineState = await frame.evaluate(() => ({
+    args: (window as unknown as { Module: { arguments: string[] } }).Module.arguments,
+    lockBox: (document.getElementById("pointerLock") as HTMLInputElement).checked,
+  }));
+  expect(engineState.args).not.toContain("-disableHideCursor");
+  expect(engineState.lockBox).toBe(false);
   await page.waitForTimeout(4000);
   for (const v of violations) console.log("CSP:", v);
   expect(violations).toEqual([]);

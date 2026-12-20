@@ -173,13 +173,14 @@ function prepareEngineDocument(doc: Document): void {
   }
   doc.addEventListener("pointerlockchange", () => {
     const locked = !!doc.pointerLockElement;
+    if (locked) lockFailures = 0;
     playbar.classList.toggle("autohide", locked);
     if (!locked && running && !paused && wantsMouse() && Date.now() > expectUnlockUntil) mouseHint();
   });
   watchGameCursor(doc);
   doc.addEventListener("pointerlockerror", () => {
-    // Some browsers refuse mouse capture. The game still gets clicks; stop asking.
-    lockWorks = false;
+    // A refusal can be temporary (e.g. clicking again right after Esc). Stop asking only if it keeps happening.
+    if (++lockFailures >= 3) lockWorks = false;
   });
 }
 
@@ -211,15 +212,19 @@ function startEngine(): void {
     if (!doc || doc.readyState === "loading" || !doc.getElementById("output")) return;
     prepareEngineDocument(doc);
 
-    // 1. When the shell has its files ready, press its Start. Its own "capture the mouse on
-    // every click" option stays off: the player captures only when the game asks (see wantsMouse).
+    // 1. When the shell has its files ready, press its Start. Its "lock/hide mouse pointer" box
+    // must be ticked at that moment: the shell reads it at launch, and unticked it tells the
+    // engine never to hide the cursor, so the Mac cursor would show over every game that hides
+    // its own (records/phase1.md). Once the engine is running, untick it, which turns off only
+    // the shell's "capture on every click"; the player captures when the game asks (wantsMouse).
     const sb = doc.getElementById("startbtn") as HTMLButtonElement | null;
+    const lock = doc.getElementById("pointerLock") as HTMLInputElement | null;
     if (!clickedStart && sb && sb.style.display !== "none" && !sb.disabled) {
-      const lock = doc.getElementById("pointerLock") as HTMLInputElement | null;
-      if (lock) lock.checked = false;
+      if (lock) lock.checked = true;
       sb.click();
       clickedStart = true;
     }
+    if (clickedStart && lock?.checked && sb?.textContent === "Running...") lock.checked = false;
 
     const log = (doc.getElementById("output") as HTMLTextAreaElement).value;
     if (/Unable to prepare|RuntimeError|Aborted\(|failed to compile/i.test(log)) {
@@ -284,7 +289,7 @@ function reveal(): void {
         try {
           const r = canvas.requestPointerLock() as unknown as Promise<void> | undefined;
           r?.catch?.(() => {
-            lockWorks = false;
+            if (++lockFailures >= 3) lockWorks = false;
           });
         } catch {
           lockWorks = false;
@@ -296,6 +301,8 @@ function reveal(): void {
 }
 
 let lockWorks = true;
+/** Mouse capture refusals in a row; reset when capture succeeds. */
+let lockFailures = 0;
 /** Until this time, a lost mouse capture was caused by the player itself (fullscreen), not by the player pressing Esc. */
 let expectUnlockUntil = 0;
 

@@ -62,6 +62,7 @@ let muted = false;
 let lastInput = Date.now();
 let idleTimer = 0;
 let pollTimer = 0;
+let crashTimer = 0;
 let toastTimer = 0;
 
 // ---------------------------------------------------------------- UI helpers
@@ -192,6 +193,29 @@ function prepareEngineDocument(doc: Document): void {
   });
 }
 
+/** Engine log lines that mean the engine has stopped. */
+const ENGINE_FAILED = /Unable to prepare|RuntimeError|Aborted\(|failed to compile/i;
+
+/** While the game runs, look for an engine failure in new log text every 2 s. */
+function watchForCrash(from: number): void {
+  clearInterval(crashTimer);
+  let seen = from;
+  crashTimer = window.setInterval(() => {
+    const log = (engineDoc()?.getElementById("output") as HTMLTextAreaElement | null)?.value;
+    if (!running || log === undefined) return;
+    // Recheck a little before the last position, in case a line was cut in two.
+    const fresh = log.length < seen ? log : log.slice(Math.max(0, seen - 40));
+    seen = log.length;
+    if (!ENGINE_FAILED.test(fresh)) return;
+    clearInterval(crashTimer);
+    running = false;
+    padInput?.releaseAll();
+    tracker?.stop();
+    engineDoc()?.exitPointerLock?.();
+    fail(4, "The game stopped", "The game ran into a problem and stopped. Trying again usually helps.");
+  }, 2000);
+}
+
 function startEngine(): void {
   running = false;
   delete stage.dataset.state;
@@ -200,6 +224,7 @@ function startEngine(): void {
   lockWorks = true;
   lockFailures = 0;
   restartBtn.disabled = false;
+  clearInterval(crashTimer);
   // The controller bridge holds the old frame's canvas; the next padTick binds to the new one.
   padInput?.releaseAll();
   padInput = null;
@@ -242,7 +267,7 @@ function startEngine(): void {
     if (clickedStart && lock?.checked && sb?.textContent === "Running...") lock.checked = false;
 
     const log = (doc.getElementById("output") as HTMLTextAreaElement).value;
-    if (/Unable to prepare|RuntimeError|Aborted\(|failed to compile/i.test(log)) {
+    if (ENGINE_FAILED.test(log)) {
       clearInterval(pollTimer);
       fail(4, "The game could not start", "Something went wrong while starting the game. Trying again usually helps.");
       return;
@@ -268,6 +293,7 @@ function startEngine(): void {
     if ((readyAt && performance.now() >= readyAt) || performance.now() - t0 > READY_FALLBACK_MS) {
       clearInterval(pollTimer);
       reveal();
+      watchForCrash(log.length);
     }
   }, 250);
 }

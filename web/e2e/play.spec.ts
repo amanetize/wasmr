@@ -14,3 +14,15 @@ test("mute holds when the game starts its sound after the button was pressed", a
   );
   expect(state).toBe("suspended");
 });
+
+test("an engine failure during play shows a message", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.goto("/play?game=halflife");
+  await expect(page.locator("#stage[data-state=running]")).toBeAttached({ timeout: 150_000 });
+  const frame = page.frames().find((f) => f.url().includes("/engine/boxedwine"))!;
+  await frame.evaluate(() => {
+    const out = document.getElementById("output") as HTMLTextAreaElement;
+    out.value += "\nAborted(test)\n";
+  });
+  await expect(page.getByRole("dialog", { name: "The game stopped" })).toBeVisible({ timeout: 10_000 });
+});

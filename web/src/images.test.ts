@@ -4,6 +4,6 @@ import { artName } from "./images";
 describe("artName", () => {
   it("strips the folder and extension", () => {
     expect(artName("keyart/maxpayne.jpg")).toBe("maxpayne");
-    expect(artName("boxart/nfshp2.jpg")).toBe("nfshp2");
+    expect(artName("boxart/supertuxkart.jpg")).toBe("supertuxkart");
   });
 });

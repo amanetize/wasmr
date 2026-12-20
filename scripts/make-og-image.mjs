@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // Render the link-preview card (web/public/og-image.jpg, 1200×630) from the site's own
 // fonts and art. Needs the local site running: scripts/serve-site.sh (port 8080).
-// Usage: node scripts/make-og-image.mjs   (run from web/, which has Playwright)
-import { chromium } from "@playwright/test";
+// Usage: node scripts/make-og-image.mjs   (Playwright comes from web/node_modules)
+import { createRequire } from "node:module";
+
+const { chromium } = createRequire(new URL("../web/package.json", import.meta.url))("@playwright/test");
 
 const out = new URL("../web/public/og-image.jpg", import.meta.url).pathname;
 const browser = await chromium.launch({ channel: "chrome" });
@@ -13,13 +15,13 @@ await page.evaluate(() => {
     `<img src="/img/boxart/${id}-480.webp" alt="" style="position:absolute;left:${x}px;top:${y}px;width:230px;border-radius:8px;transform:rotate(${rot}deg);box-shadow:0 24px 60px rgba(0,0,0,.65);z-index:${z}">`;
   document.body.innerHTML = `
     <div style="position:fixed;inset:0;background:#08090b;overflow:hidden;font-family:var(--font);text-align:left">
-      <img src="/img/keyart/maxpayne-1600.webp" alt="" style="position:absolute;right:-120px;top:0;height:630px;opacity:.55;object-fit:cover;width:900px;object-position:62% 30%">
+      <img src="/img/keyart/supertuxkart-1600.webp" alt="" style="position:absolute;right:-120px;top:0;height:630px;opacity:.55;object-fit:cover;width:900px;object-position:40% 30%">
       <div style="position:absolute;inset:0;background:linear-gradient(90deg,#08090b 38%,rgba(8,9,11,.55) 70%,rgba(8,9,11,.2))"></div>
       <div style="position:absolute;left:72px;top:64px;color:#f4f5f7;font-weight:800;font-size:40px;letter-spacing:-.02em">wasmr</div>
-      <div style="position:absolute;left:72px;top:178px;width:560px;color:#f4f5f7;font-weight:800;font-size:72px;line-height:1;letter-spacing:-.03em">Classic PC games, in your browser.</div>
+      <div style="position:absolute;left:72px;top:178px;width:560px;color:#f4f5f7;font-weight:800;font-size:72px;line-height:1;letter-spacing:-.03em">Real PC games, in your browser.</div>
       <div style="position:absolute;left:72px;top:440px;width:520px;color:#c9ced8;font-size:28px;line-height:1.35">Pick a game, press Play. Nothing to install.</div>
       <div style="position:absolute;left:72px;bottom:56px;color:#a7adb8;font-size:24px;font-weight:600">wasmr.pages.dev</div>
-      ${box("halflife", -7, 690, 150, 1)}${box("maxpayne", 2, 820, 120, 2)}${box("nfshp2", 9, 950, 170, 3)}
+      ${box("halflife", -7, 690, 150, 1)}${box("maxpayne", 2, 820, 120, 2)}${box("supertuxkart", 9, 950, 170, 3)}
     </div>`;
 });
 await page.waitForLoadState("networkidle");

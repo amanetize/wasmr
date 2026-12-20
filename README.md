@@ -1,29 +1,21 @@
 # wasmr
 
-Play classic Windows PC games in your browser. Open a link, press Play, and the game streams, installs into the browser and starts. Nothing to download or set up.
+Play real Windows PC games in your browser, from a 2025 kart racer to the classics. Open a link, press Play, and the game streams, installs into the browser and starts. Nothing to download or set up.
 
 **Play: [wasmr.pages.dev](https://wasmr.pages.dev)**
 
-![The wasmr library with Half-Life: Uplink selected](docs/library.jpg)
+![The wasmr library with SuperTuxKart selected](docs/library.jpg)
 
 ## Games
 
-Listed from the richest to the simplest. Every game shares the 217 MB Windows runtime, which downloads once; each game then adds its own files.
+Best first; the first three are featured at the top of the library. Every game shares the 217 MB Windows runtime, which downloads once; each game then adds its own files.
 
 | Game | Edition | Own download | Controller |
 | --- | --- | --- | --- |
-| Half-Life: Uplink | Standalone mission (1999) | 51 MB | Yes |
-| Max Payne | Demo (2001) | 136 MB | Yes |
+| SuperTuxKart | 1.5 (2025), one-track demo | 95 MB | Yes |
+| Max Payne | Demo (2001), 1024x768 | 136 MB | Yes |
+| Half-Life: Uplink | Standalone mission (1999), 1024x768 | 52 MB | Yes |
 | Caesar III | Demo (1998) | 18 MB | Mouse game |
-| Outpost 2: Divided Destiny | Pre-release demo (1997) | 29 MB | Mouse game |
-| Norse by Norse West | Demo, first 3 levels (1997) | 8 MB | Yes |
-| Monster Truck Madness | Trial (1996) | 9 MB | Yes |
-| Castle of the Winds | Part One, shareware (1993) | 0.7 MB | Partly |
-| 3-D Ultra Pinball: Creep Night | Demo (1996) | 3 MB | Yes |
-| Full Tilt! Pinball: Space Cadet | Demo (1995) | 1 MB | Yes |
-| Pac-Man | Return of Arcade trial (1995) | 2 MB | Yes |
-| SkiFree | 1.04 (1991) | 24 KB | Yes |
-| Need for Speed: Hot Pursuit 2 | Demo (2002) | Coming soon | |
 
 Installed games start without downloading again.
 

@@ -17,10 +17,11 @@
     "version": "1"
   },
   "launch": {
-    "program": "c:/web-halflife.bat",
-    "resolution": "800x600",
+    "program": "C:/Sierra/Half-LifeUplink/hldemo.exe",
+    "resolution": "1024x768",
     "bpp": 32,
-    "registry": "gdi"
+    "registry": "gdi",
+    "args": "-nosierra -vid_mode 2 +map hldemo1"
   },
   "controls": [
     [
@@ -48,7 +49,7 @@
       "Menu"
     ]
   ],
-  "notes": "",
+  "notes": "Starts straight in the first level at 1024x768. Esc opens the menu.",
   "requirements": {
     "cpuScore": 0.5,
     "memoryGB": 4
@@ -94,5 +95,6 @@
     "leftStick": "wasd",
     "rightStick": "mouse"
   },
-  "order": 1
+  "order": 3,
+  "featured": true
 }

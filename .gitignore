@@ -1,4 +1,4 @@
-# upstream source (pinned commit recorded in records/)
+# upstream Boxedwine source (the built commit is in engine/jit/BUILD.txt)
 vendor/
 # build output and large binaries
 runtime/

@@ -4,10 +4,53 @@
 // What is sent is listed on the About page: what failed, the game, the loading step, the
 // browser and the device check result. No saves, files, play history, IP address or cookies.
 
-import { SENTRY_DSN } from "./config";
+import type { ExhaustiveDataCollection } from "@sentry/browser";
+import { RELEASE, SENTRY_DSN } from "./config";
 
 type Sentry = typeof import("./sentry-lite");
+type Options = NonNullable<Parameters<Sentry["init"]>[0]>;
 type Problem = { message: string; tags?: Record<string, string>; extra?: Record<string, unknown> };
+
+/** SDK integrations that would add page activity, locale and time zone, or a session per page view. */
+const LEFT_OUT = new Set(["Breadcrumbs", "Console", "CultureContext", "BrowserSession"]);
+
+/** Init options: report errors with their page tag and release, and collect nothing about the person. */
+export function sentryOptions(page: string, dsn: string, release: string): Options {
+  return {
+    dsn,
+    release: release || undefined,
+    // Every key is listed, so an SDK update that adds a new kind of data fails the build.
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: { allow: ["game"] },
+      graphQL: { document: false, variables: false },
+      genAI: { inputs: false, outputs: false },
+      mcp: { inputs: false, outputs: false },
+      databaseQueryData: false,
+      queues: false,
+      stackFrameVariables: false,
+      frameContextLines: 0,
+    } satisfies ExhaustiveDataCollection,
+    integrations: (all) => all.filter((i) => !LEFT_OUT.has(i.name)),
+    maxBreadcrumbs: 0,
+    initialScope: { tags: { page } },
+    beforeSend(event) {
+      // No user fields, activity trail or locale. The address keeps only the game id.
+      delete event.user;
+      delete event.breadcrumbs;
+      if (event.contexts) delete event.contexts.culture;
+      if (event.request) {
+        const url = event.request.url ? new URL(event.request.url) : null;
+        const game = url?.searchParams.get("game");
+        event.request = url ? { url: `${url.origin}${url.pathname}${game ? `?game=${encodeURIComponent(game)}` : ""}` } : {};
+      }
+      return event;
+    },
+  };
+}
 
 let sentry: Sentry | null = null;
 const queued: (Error | Problem)[] = [];
@@ -29,23 +72,16 @@ export function reportProblem(message: string, tags: Record<string, string> = {}
 /** Start error reporting for this page. Safe to call on every page; does nothing without a DSN. */
 export function initErrorReporting(page: string): void {
   if (!SENTRY_DSN) return;
-  window.addEventListener("error", (e) => send(e.error instanceof Error ? e.error : { message: String(e.message) }));
-  window.addEventListener("unhandledrejection", (e) => send(e.reason instanceof Error ? e.reason : { message: String(e.reason) }));
+  // Until the SDK loads, queue uncaught errors here. Once it loads, its own handlers take over.
+  const onError = (e: ErrorEvent) => send(e.error instanceof Error ? e.error : { message: String(e.message) });
+  const onRejection = (e: PromiseRejectionEvent) => send(e.reason instanceof Error ? e.reason : { message: String(e.reason) });
+  window.addEventListener("error", onError);
+  window.addEventListener("unhandledrejection", onRejection);
   const load = async () => {
     const s = await import("./sentry-lite");
-    s.init({
-      dsn: SENTRY_DSN,
-      // Collect nothing about the person: no user fields, cookies, headers or bodies.
-      dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [] },
-      tracesSampleRate: 0,
-      initialScope: { tags: { page } },
-      beforeSend(event) {
-        // Keep the address without query details beyond the game id, and drop anything user-like.
-        delete event.user;
-        if (event.request) event.request = { url: event.request.url?.split("#")[0] };
-        return event;
-      },
-    });
+    s.init(sentryOptions(page, SENTRY_DSN, RELEASE));
+    window.removeEventListener("error", onError);
+    window.removeEventListener("unhandledrejection", onRejection);
     sentry = s;
     for (const item of queued.splice(0)) send(item);
   };

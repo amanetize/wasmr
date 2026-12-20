@@ -22,7 +22,7 @@
     "position": "40% 30%",
     "credit": "Background: Around the Lighthouse track screenshot, SuperTuxKart (CC BY-SA)"
   },
-  "accent": "#d9661c",
+  "accent": "#b8501a",
   "package": {
     "file": "supertuxkart-1.5-wasmr1.zip",
     "mount": "app",

@@ -95,6 +95,5 @@
     "leftStick": "wasd",
     "rightStick": "mouse"
   },
-  "order": 3,
-  "featured": true
+  "order": 3
 }

@@ -14,3 +14,7 @@ Only the live site is supported: there are no other maintained versions. In scop
 - response headers and the Content Security Policy in `web/public/_headers`
 
 Bugs in the Boxedwine engine itself belong [upstream](https://github.com/danoon2/Boxedwine/issues). Report them here too if they affect wasmr's security.
+
+## Past audits
+
+Two security audits, each with a finder pass and a separate verifier pass, are published in [docs/audits](docs/audits/README.md) with every finding, its fix and its proof.

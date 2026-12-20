@@ -1,7 +1,6 @@
 {
   "id": "supertuxkart",
   "order": 1,
-  "featured": true,
   "title": "SuperTuxKart",
   "edition": "1.5, one-track demo",
   "year": 2025,
@@ -13,16 +12,16 @@
     "src": "boxart/supertuxkart.jpg",
     "width": 800,
     "height": 1142,
-    "credit": "Box art: made for wasmr from the game's own logo (rastapax, CC BY-SA 3.0) and track screenshot"
+    "credit": "Box art: made for wasmr from the SuperTuxKart logo by rastapax and a track screenshot (CC BY-SA 3.0)"
   },
   "keyart": {
     "src": "keyart/supertuxkart.jpg",
     "width": 1600,
     "height": 740,
     "position": "40% 30%",
-    "credit": "Background: Around the Lighthouse track screenshot, SuperTuxKart (CC BY-SA)"
+    "credit": "Background: screenshot of the Around the Lighthouse track by samuncle and Matthew Trescott, SuperTuxKart (CC BY-SA 4.0)"
   },
-  "accent": "#d9661c",
+  "accent": "#b8501a",
   "package": {
     "file": "supertuxkart-1.5-wasmr1.zip",
     "mount": "app",

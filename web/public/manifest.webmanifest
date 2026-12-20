@@ -1,7 +1,7 @@
 {
-  "name": "wasmr · Classic PC games in your browser",
+  "name": "wasmr · Real PC games in your browser",
   "short_name": "wasmr",
-  "description": "Play classic Windows PC games instantly in your browser.",
+  "description": "Real Windows PC games running in your browser through WebAssembly. Pick a game and press Play. Nothing to install.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

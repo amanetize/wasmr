@@ -3,7 +3,10 @@ import type { GameProfile } from "./catalog";
 import { type CheckRow, checkDevice, type DeviceInfo, limitedBrowserHint, rowsFor, verdict } from "./device";
 import { el, formatBytes } from "./format";
 import { applyUpdate, onUpdateReady, registerServiceWorker } from "./packages";
+import { gamesPlaying } from "./saves";
 import { othersInstalled, planBytes, type RemovePlan, removeStored, type StorageSummary } from "./storage";
+
+const MARK_TEXT: Record<CheckRow["mark"], string> = { pass: "Pass", warn: "Warning", fail: "Fail", info: "Note" };
 
 export function checkItems(rows: CheckRow[], needs?: Record<string, string>): HTMLElement[] {
   return rows.map((row) =>
@@ -12,10 +15,10 @@ export function checkItems(rows: CheckRow[], needs?: Record<string, string>): HT
       { class: `check ${row.mark}` },
       el(
         "span",
-        { class: "mark", "aria-label": row.mark },
+        { class: "mark", "aria-hidden": "true" },
         row.mark === "pass" ? "✓" : row.mark === "warn" ? "!" : row.mark === "fail" ? "✕" : "·",
       ),
-      el("span", { class: "check-label" }, row.label),
+      el("span", { class: "check-label" }, el("span", { class: "visually-hidden" }, `${MARK_TEXT[row.mark]}: `), row.label),
       el(
         "span",
         { class: "check-value" },
@@ -27,7 +30,7 @@ export function checkItems(rows: CheckRow[], needs?: Record<string, string>): HT
   );
 }
 
-/** Wire the masthead's "This computer" status and its dialog. `game` picks what to check against. */
+/** Wire the masthead's "This computer" status and its dialog. `gameFor` picks the game to check against. */
 export async function initDeviceStatus(gameFor: () => GameProfile, remaining: (g: GameProfile) => number): Promise<DeviceInfo> {
   const status = document.getElementById("device-status") as HTMLButtonElement;
   const panel = document.getElementById("device-panel") as HTMLDialogElement;
@@ -166,10 +169,22 @@ export function openManageDialog(games: GameProfile[], summary: StorageSummary):
     cancel.addEventListener("click", () => close(false));
     dialog.addEventListener("cancel", () => close(false));
     confirm.addEventListener("click", async () => {
+      const p = plan();
+      if (p.saves) {
+        const running = await gamesPlaying(games.map((g) => g.id));
+        if (running.length) {
+          const names = games
+            .filter((g) => running.includes(g.id))
+            .map((g) => g.title)
+            .join(", ");
+          freed.textContent = `Close the tab where ${names} is running, then try again.`;
+          return;
+        }
+      }
       confirm.disabled = true;
       cancel.disabled = true;
       confirm.textContent = "Removing…";
-      await removeStored(plan());
+      await removeStored(p);
       close(true);
     });
     document.body.append(dialog);

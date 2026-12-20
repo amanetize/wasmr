@@ -6,6 +6,7 @@
 
 import { type PackageFile, piecesUrl } from "./catalog";
 import { readObjectMap } from "./local";
+import { anyGamePlaying } from "./saves";
 import { GAMES_CACHE, PIECES_CACHE } from "./version";
 
 export type FileSpec = PackageFile;
@@ -79,9 +80,8 @@ export function registerServiceWorker(): Promise<boolean> {
 }
 
 /**
- * Earlier versions kept games in "wasmr-v1-…" caches. Copy their game files and pieces into
- * the current caches so nothing downloads again. Copy only: an older service worker may still
- * be reading them; the new one deletes them once it takes over (sw.template.js).
+ * Copy game files and pieces from legacy "wasmr-v1-…" caches so nothing downloads again. Copy
+ * only: an older worker may still read them, and the new one deletes them after it takes over.
  */
 async function adoptLegacyCaches(): Promise<void> {
   const games = await caches.open(GAMES_CACHE);
@@ -100,8 +100,8 @@ async function adoptLegacyCaches(): Promise<void> {
 }
 
 /**
- * Before a game starts, make sure the newest service worker is in charge, so the engine files
- * it serves match this page. Nothing is running yet, so switching now interrupts nothing.
+ * Before a game starts, let the newest service worker take over so the engine files match this
+ * page. Skipped while another tab is playing.
  */
 export async function useLatestWorker(): Promise<void> {
   const reg = await navigator.serviceWorker?.getRegistration();
@@ -117,6 +117,8 @@ export async function useLatestWorker(): Promise<void> {
     });
   }
   if (next.state !== "installed") return;
+  // A game in another tab is served by the current worker; leave the switch to the reload prompt.
+  if (await anyGamePlaying()) return;
   const switched = new Promise<void>((resolve) => {
     navigator.serviceWorker.addEventListener("controllerchange", () => resolve(), { once: true });
     setTimeout(resolve, 10_000);
@@ -125,7 +127,6 @@ export async function useLatestWorker(): Promise<void> {
   await switched;
 }
 
-// ------------------------------------------------------------ site updates
 let waiting: ServiceWorker | null = null;
 const updateListeners: (() => void)[] = [];
 
@@ -288,6 +289,58 @@ export async function removeFiles(files: FileSpec[]): Promise<number> {
   }
   writeInstalled(installed);
   return freed;
+}
+
+/** A stored game file or piece that no current game uses. */
+export interface LeftoverEntry {
+  cache: string;
+  path: string;
+  bytes: number;
+}
+
+/**
+ * Of the stored game files and pieces, those that belong to none of `keep`: files of games removed
+ * from the library, older versions of a game's file, and pieces of downloads that never finished.
+ */
+export function leftoverPaths(files: string[], pieces: string[], keep: FileSpec[]): { files: string[]; pieces: string[] } {
+  const keepFiles = new Set(keep.map((f) => f.url));
+  const keepPieces = keep.map(piecesUrl);
+  return {
+    files: files.filter((p) => !keepFiles.has(p)),
+    pieces: pieces.filter((p) => !keepPieces.some((base) => p.startsWith(base))),
+  };
+}
+
+/** Stored game files and pieces that none of `keep` uses, with their sizes. */
+export async function leftoverCacheEntries(keep: FileSpec[]): Promise<LeftoverEntry[]> {
+  if (!(await registerServiceWorker())) return [];
+  const games = await caches.open(GAMES_CACHE);
+  const pieces = await caches.open(PIECES_CACHE);
+  const paths = async (c: Cache) => (await c.keys()).map((r) => new URL(r.url).pathname);
+  const found = leftoverPaths(await paths(games), await paths(pieces), keep);
+  const out: LeftoverEntry[] = [];
+  for (const [name, cache, list] of [
+    [GAMES_CACHE, games, found.files],
+    [PIECES_CACHE, pieces, found.pieces],
+  ] as const) {
+    for (const path of list) {
+      const res = await cache.match(path);
+      const length = Number(res?.headers.get("Content-Length"));
+      out.push({ cache: name, path, bytes: length > 0 ? length : ((await res?.blob())?.size ?? 0) });
+    }
+  }
+  return out;
+}
+
+/** Delete leftover game files and pieces, and forget their installed versions. */
+export async function removeCacheEntries(entries: LeftoverEntry[]): Promise<void> {
+  if (!entries.length || !(await registerServiceWorker())) return;
+  const installed = readInstalled();
+  for (const e of entries) {
+    await (await caches.open(e.cache)).delete(e.path);
+    delete installed[e.path];
+  }
+  writeInstalled(installed);
 }
 
 /** A stored file whose version differs from the catalogue's is out of date. */

@@ -1,5 +1,4 @@
 import "./styles.css";
-import "./showcase.css";
 import { GAMES, type GameProfile, gameFile, packageUrls } from "./catalog";
 import { type DeviceInfo, rowsFor, verdict } from "./device";
 import { initErrorReporting } from "./errors";
@@ -12,7 +11,7 @@ import { initDeviceStatus, refreshDeviceStatus, showBrowserHint, showUpdatePromp
 
 initErrorReporting("library");
 
-const hero = document.getElementById("main")!;
+const hero = document.getElementById("hero")!;
 const backdrop = document.getElementById("backdrop")!;
 const tiles = document.getElementById("tiles") as HTMLUListElement;
 const filterTabs = [...document.querySelectorAll<HTMLButtonElement>("[data-filter]")];
@@ -27,34 +26,24 @@ const totalBytes = (g: GameProfile) => packageUrls(g).reduce((n, f) => n + f.byt
 const remainingBytes = (g: GameProfile) => totalBytes(g) - (cached.get(g.id) ?? 0);
 const rowsOf = (g: GameProfile) => (device ? rowsFor(device, g, remainingBytes(g)) : null);
 
-/** Featured games first, then the owner's order (profile "order", best first); "coming soon" games last. */
+/** By profile order, best first. */
 function ordered(): GameProfile[] {
-  return [...GAMES].sort(
-    (a, b) =>
-      Number(!!a.comingSoon) - Number(!!b.comingSoon) ||
-      Number(!!b.featured) - Number(!!a.featured) ||
-      a.order - b.order ||
-      a.title.localeCompare(b.title),
-  );
+  return [...GAMES].sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
 }
 
-/** A label between the featured games and the rest of the library (only when both groups are shown). */
-function groupLabel(text: string): HTMLElement {
-  return el("li", { class: "rail-group", role: "presentation" }, text);
-}
 const visible = () => ordered().filter((g) => filter === "all" || installed.has(g.id));
 
 let selected: GameProfile = GAMES.find((g) => g.id === localStorage.getItem("wasmr.selected")) ?? ordered()[0];
 
 function tileState(g: GameProfile): HTMLElement {
-  if (g.comingSoon) return el("span", { class: "sub coming-soon" }, "Coming soon");
+  const id = `tile-${g.id}-state`;
   const r = rowsOf(g);
-  if (r && verdict(r) === "unsupported") return el("span", { class: "sub unsupported" }, "Not supported here");
-  if (remainingBytes(g) === 0) return el("span", { class: "sub installed" }, "Installed");
+  if (r && verdict(r) === "unsupported") return el("span", { class: "sub unsupported", id }, "Not supported here");
+  if (remainingBytes(g) === 0) return el("span", { class: "sub installed", id }, "Installed");
   const last = statsFor(g.id).lastPlayed;
   return el(
     "span",
-    { class: "sub" },
+    { class: "sub", id },
     last ? `Played ${formatLastPlayed(last).toLowerCase()}` : `${formatBytes(remainingBytes(g))} download`,
   );
 }
@@ -62,7 +51,7 @@ function tileState(g: GameProfile): HTMLElement {
 function renderTiles(): void {
   const games = visible();
   for (const t of filterTabs) t.setAttribute("aria-pressed", String(t.dataset.filter === filter));
-  document.getElementById("rail-count")!.textContent = filter === "all" ? `${GAMES.length} games` : `${games.length} installed`;
+  document.getElementById("rail-count")!.textContent = filter === "all" ? String(GAMES.length) : `${games.length} installed`;
   if (!games.length) {
     tiles.replaceChildren(
       el(
@@ -75,14 +64,7 @@ function renderTiles(): void {
     return;
   }
   if (!games.some((g) => g.id === selected.id)) selected = games[0];
-  const grouped = games.some((g) => g.featured) && games.some((g) => !g.featured);
-  const items: HTMLElement[] = [];
-  games.forEach((g, i) => {
-    if (grouped && i === 0) items.push(groupLabel("Featured"));
-    if (grouped && !g.featured && games[i - 1]?.featured) items.push(groupLabel("Library"));
-    items.push(tile(g));
-  });
-  tiles.replaceChildren(...items);
+  tiles.replaceChildren(...games.map(tile));
   tiles.setAttribute("aria-activedescendant", `tile-${selected.id}`);
 }
 
@@ -90,10 +72,11 @@ function tile(g: GameProfile): HTMLElement {
   const li = el(
     "li",
     {
-      class: ["tile", g.featured && "featured", g.comingSoon && "coming-soon"].filter(Boolean).join(" "),
+      class: "tile",
       role: "option",
       id: `tile-${g.id}`,
       "aria-selected": String(g.id === selected.id),
+      "aria-describedby": `tile-${g.id}-state`,
     },
     picture("boxart", g.boxart.src, {
       sizes: "(max-width: 480px) 140px, 184px",
@@ -106,7 +89,7 @@ function tile(g: GameProfile): HTMLElement {
   );
   li.addEventListener("click", () => select(g));
   li.addEventListener("dblclick", () => {
-    if (!g.comingSoon) location.href = playUrl(g);
+    location.href = playUrl(g);
   });
   return li;
 }
@@ -140,7 +123,8 @@ tiles.addEventListener("keydown", (e) => {
     select(e.key === "Home" ? games[0] : games[games.length - 1]);
   } else if (e.key === "Enter") {
     e.preventDefault();
-    if (selected.comingSoon || (rowsOf(selected) && verdict(rowsOf(selected)!) === "unsupported")) return;
+    const rows = rowsOf(selected);
+    if (rows && verdict(rows) === "unsupported") return;
     location.href = playUrl(selected);
   } else if (e.key.toLowerCase() === "i") {
     e.preventDefault();

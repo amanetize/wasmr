@@ -432,7 +432,7 @@ In this order, each with its test first:
 
 ## Follow-up (2026-12-20)
 
-Fix pass on branch `fix/audit-player` (from `audit/2026-12` at 545a019), 17 local commits, not yet pushed. `npm ci --ignore-scripts && npm run check` passes after every commit: lint clean, typecheck clean, unit tests 31 → 55 in 10 files. Browser tests could not run here (no Chrome, no game files); every new or changed spec type-checks against the Playwright types (the only errors are the existing missing `@types/node` ones for `node:fs` and `node:zlib`).
+Fix pass on branch `fix/audit-player` (from `audit/2026-12` at 545a019), 17 commits, merged to `main` in `b6b1bf6`. `npm ci --ignore-scripts && npm run check` passes after every commit: lint clean, typecheck clean, unit tests 31 → 55 in 10 files. Browser tests could not run here (no Chrome, no game files); every new or changed spec type-checks against the Playwright types (the only errors are the existing missing `@types/node` ones for `node:fs` and `node:zlib`).
 
 "Failed before" below means the new unit test was run against the code before the fix and failed.
 

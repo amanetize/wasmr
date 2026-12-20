@@ -382,7 +382,7 @@ function captureOnClick(): void {
 let lockWorks = true;
 /** Mouse capture refusals in a row; reset when capture succeeds. */
 let lockFailures = 0;
-/** Until this time, a lost mouse capture was caused by the player itself (fullscreen), not by the player pressing Esc. */
+/** Until this time, a lost mouse capture comes from this page switching fullscreen, not from the player pressing Esc. */
 let expectUnlockUntil = 0;
 /** The mouse hint was shown since the game last had or lost the mouse; cursor changes don't repeat it. */
 let hintShown = false;

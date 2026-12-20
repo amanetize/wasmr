@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-// Smoke tests against the site as it will be hosted (built, staged with the engine, served with
+// Browser tests against the site as it will be hosted (built, staged with the engine, served with
 // the production headers). Uses the browsers installed on the machine, so no browser download is needed:
 // Google Chrome by default, or the channels listed in WASMR_BROWSERS (for example "chrome,msedge").
 // WASMR_SITE serves an already staged site instead of building one.

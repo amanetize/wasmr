@@ -1,6 +1,6 @@
 # 09. Living room visual direction, dark theme
 
-Date: 2026-12-19. Status: in force. Supersedes the first build's look and the game-box shelf.
+Date: 2026-12-19, brand mark changed 2026-12-20. Status: in force. Supersedes the first build's look and the game-box shelf.
 
 ## Context
 
@@ -8,7 +8,7 @@ The first build had no design direction and came out as a generic dark game-stor
 
 ## Decision
 
-"Living room": the site feels like a console home screen. The selected game's official key art fills the background, box-art tiles sit in a row along the bottom, and a focus ring marks the selected tile. The theme is dark and fixed, because the key art is the light source. The brand mark is the wordmark "wasmr" only.
+"Living room": the site feels like a console home screen. The selected game's official key art fills the background, box-art tiles sit in a row along the bottom, and a focus ring marks the selected tile. The theme is dark and fixed, because the key art is the light source. The brand mark is a stepped "W" logo beside the wordmark "wasmr" (`web/public/logo.svg`), added on 2026-12-20; before that it was the wordmark alone.
 
 ## Options considered
 

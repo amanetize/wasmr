@@ -13,7 +13,7 @@ The project's goal is to show that real Windows PC games run in a browser. The c
 
 ## Decision
 
-Four games, ordered best first by each profile's `order`: SuperTuxKart 1.5, Max Payne demo, Half-Life: Uplink, Caesar III demo. Max Payne and Half-Life start at 1024x768.
+Four games, ordered best first by each profile's `order`: SuperTuxKart 1.5, Max Payne demo, Half-Life: Uplink, Caesar III demo. Half-Life starts at 1024x768; Max Payne and SuperTuxKart pick a size of the screen's shape ([25](25-screen-shaped-resolution.md)).
 
 ## Options considered
 

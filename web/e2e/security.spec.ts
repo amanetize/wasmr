@@ -41,7 +41,7 @@ for (const { id, runningWithin } of STARTS)
     });
     await page.mouse.click(x, y);
     expect(await frame.evaluate(() => (window as unknown as { __clicks: number }).__clicks)).toBeGreaterThan(0);
-    // The engine was started allowed to hide the cursor (games that hide theirs don't show the Mac
+    // The engine was started allowed to hide the cursor (games that hide theirs don't show the system
     // cursor on top), and its own capture-on-every-click box is off again afterwards.
     const engineState = await frame.evaluate(() => ({
       args: (window as unknown as { Module: { arguments: string[] } }).Module.arguments,

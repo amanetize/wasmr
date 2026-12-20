@@ -6,7 +6,7 @@ The site's visual direction and the reason for each choice. The UI follows this 
 
 - **Product:** a site where real Windows PC games play in the browser, with nothing to install.
 - **Direction: Living room.** The site feels like a console home screen. The selected game's official key art fills the background, a row of box-art tiles sits along the bottom, and a focus ring marks the selected tile. It works with the keyboard and is ready for a controller. Reason: the games' own art is the strongest asset, and a home-screen layout puts it first ([decision 09](decisions/09-visual-direction.md)). Picked from four mocked directions in [design/mockups](design/mockups/).
-- **Brand mark:** the wordmark "wasmr", set in the display typeface. No icon yet. Reason: a placeholder icon would read as final.
+- **Brand mark:** a stepped "W" logo beside the wordmark "wasmr" in the display typeface. Reason: drawn from rectangles, it stays sharp from a 16 px favicon to the header.
 
 ## Theme
 
@@ -15,11 +15,11 @@ The site's visual direction and the reason for each choice. The UI follows this 
 ## Colour
 
 - **One accent per game.** The Play button, focus ring, active tab underline and progress bars take the selected game's accent from its profile. Everything else is greyscale. Reason: one site colour clashed with some art; a per-game accent ties the controls to the art behind them ([decision 11](decisions/11-accent-per-game.md)).
-- Each accent keeps white text at 4.5:1 or better, checked by a unit test over every profile. Accents after the 2026-12-20 fixes: SuperTuxKart `#b8501a`, Max Payne `#b3262b`, Half-Life: Uplink `#b35900`, Caesar III `#7a5a12`.
+- Each accent keeps white text at 4.5:1 or better, checked by a unit test over every profile. Accents: SuperTuxKart `#b8501a`, Max Payne `#b3262b`, Half-Life: Uplink `#b35900`, Caesar III `#7a5a12`.
 
 ## Typography
 
-- **Bricolage Grotesque** for everything: heavy for titles, regular and semibold for UI. Self-hosted, weight axis only (44 KB). Reason: one family keeps the console-menu feel; picked from two rounds of rendered samples in [design/mockups](design/mockups/) ([decision 10](decisions/10-typeface.md)).
+- **Bricolage Grotesque** for everything: heavy for titles, regular and semibold for UI. Self-hosted, weight axis only (41 KB for the Latin file). Reason: one family keeps the console-menu feel; picked from two rounds of rendered samples in [design/mockups](design/mockups/) ([decision 10](decisions/10-typeface.md)).
 
 ## Imagery
 

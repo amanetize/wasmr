@@ -450,7 +450,7 @@ Branch `fix/audit-docs` (from `545a019`). Documentation only; code that links to
 | H11 | Handoff | Code comments and paths belong to the code branches (audits 005 to 007, K items); paths to moved documents are listed for them |
 | H12 | Fixed | Game problem template lists the four games and "Other"; design and README describe the current shelf; a Removal request template added |
 | H13 | No action | As recommended |
-| R1 | Fixed in part | `docs/results.md` has the per-game table with download sizes; cold start, warm start, frame rate and play-through are still to be measured on the live site |
+| R1 | Fixed in part | `docs/results.md` has the per-game table: warm start, frame rate and emulated speed were measured on the live site on 2026-12-20 (`a2b4f94`); cold start and a full play-through are still to be measured |
 | R2 | Fixed | One place for test counts, with date and commit; other documents no longer repeat them |
 | R3 | Open | Lighthouse numbers marked as measured before `545a019`; re-run listed in `docs/plan.md` |
 | R4 | Fixed | README says "nothing to install", drops "starts at once", and marks controller support as tested with a simulated controller |
@@ -460,8 +460,9 @@ Branch `fix/audit-docs` (from `545a019`). Documentation only; code that links to
 | R8 | Fixed | Each changed plan item has a decision record that says what it superseded |
 | R9 | No action | As recommended |
 | R10 | Fixed | README and `docs/architecture.md` state what Boxedwine provides and what this repository builds |
-| L2, L6, L7, L11, L12 | Documented | `docs/credits-and-licences.md` records that no redistribution terms were found for the three demos, the art's status, the split between the open-source game and the demos, the Visual C++ runtime DLLs in the Max Payne demo, and the open question on the GPL version |
-| L4 | Documented | Credits page carries the track authors, licence versions and the change notice; the profile and About page still need the same text |
+| L2, L6, L7, L11, L12 | Documented | `docs/credits-and-licences.md` records that no redistribution terms were found for the three demos, the art's status, the split between the open-source game and the demos, the Visual C++ runtime DLLs in the Max Payne demo; L11 closed on 2026-12-20: GPL v2 only, matching the package files |
+| L4 | Documented | Credits page carries the track authors, licence versions and the change notice; the profile credits and the About page licence list now match it |
 | L1 | Decided | The removed games' files stay in the release by the maintainer's choice (2026-12-20); no page links to them |
 | L5 | Fixed | Caesar III key art replaced on 2026-12-20 with the demo's own title screen (Impressions Games and Sierra Studios) |
-| L3, L8, L9, L10 | Open | The SuperTuxKart `wasmr2` package, runtime and engine sources, font licence file: listed under "Open items" in `docs/credits-and-licences.md` |
+| L3 | Fixed in part | `supertuxkart-1.5-wasmr2.zip` (2026-12-20) carries the GPL text, source links, the bundled libraries and the list of changes; the upstream source archive is not yet attached in the release |
+| L8, L9, L10 | Open | Runtime and engine sources, font licence file: listed under "Open items" in `docs/credits-and-licences.md` |

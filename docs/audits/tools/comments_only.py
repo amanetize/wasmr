@@ -1,4 +1,4 @@
-"""Exit 0 when the working-tree changes against HEAD touch comments only.
+"""Exit 0 when the changes from a base commit (first argument, default HEAD) to the working tree touch comments only.
 
 Strips comments from both versions of every changed file (TS/JS: // and /* */, skipping
 string and template literals; CSS: /* */; shell: # lines; HTML: <!-- -->) and compares

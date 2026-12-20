@@ -19,7 +19,7 @@ Game files are not committed. Each profile pins the file's size and SHA-256. CI 
 ## Consequences
 
 - The mirror is a speed and availability fallback, not a source of trust: a swapped asset fails the pinned hash ([security audit 002](../audits/security-002.md), C20 rejected).
-- The release still holds nine files of removed games ([audit 008](../audits/008-docs.md), L1). Deleting them is a release change for the maintainer; the build now warns about release files no game uses ([audit 007](../audits/007-backend.md), B12).
+- The release still holds nine files of removed games ([audit 008](../audits/008-docs.md), L1). Deleting them is a release change for the maintainer; the build warns about release files no game uses ([audit 007](../audits/007-backend.md), B12).
 
 ## Source
 

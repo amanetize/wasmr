@@ -23,12 +23,12 @@
   },
   "accent": "#b8501a",
   "package": {
-    "file": "supertuxkart-1.5-wasmr1.zip",
+    "file": "supertuxkart-1.5-wasmr2.zip",
     "mount": "app",
-    "bytes": 94758766,
-    "sha256": "f3ea1fa3cbbc6bca54924c99e7a5f9fcaee390c14fd83c0204f955358f991d19",
-    "source": "https://github.com/amanetize/wasmr/releases/download/game-files/supertuxkart-1.5-wasmr1.zip",
-    "version": "1"
+    "bytes": 94771715,
+    "sha256": "80f92f0154273771f5e266cbddc9a697feb0c02c3e6ddd58a68c86240b040886",
+    "source": "https://github.com/amanetize/wasmr/releases/download/game-files/supertuxkart-1.5-wasmr2.zip",
+    "version": "2"
   },
   "launch": {
     "program": "supertuxkart.exe",

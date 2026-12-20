@@ -288,6 +288,7 @@ function reveal(): void {
     loader.classList.remove("fade-out");
   }, 400);
   stage.dataset.state = "running";
+  applyMute();
   showToast(captureAllowed() ? "Click the game to start. Press Esc to get the mouse back." : "Click the game to start the sound.");
   focusGame();
   noteInput();
@@ -387,6 +388,23 @@ function audioContext(): AudioContext | undefined {
   return engine()?.Module?.boxedwineAudio?.context;
 }
 
+const quietContexts = new WeakSet<AudioContext>();
+/**
+ * Make the engine's sound match the mute button and pause state. The engine creates its audio
+ * when the game opens it, a new one after every restart, and resumes it on every key press and
+ * click, so its resume is wrapped to stay quiet while muted or paused.
+ */
+function applyMute(): void {
+  const ctx = audioContext();
+  if (!ctx) return;
+  if (!quietContexts.has(ctx)) {
+    quietContexts.add(ctx);
+    const resume = ctx.resume.bind(ctx);
+    ctx.resume = () => (muted || paused ? Promise.resolve() : resume());
+  }
+  void (muted || paused ? ctx.suspend() : ctx.resume());
+}
+
 // ----------------------------------------------------- pause, idle, resources
 function pause(reason: "hidden" | "idle"): void {
   if (!running || paused) return;
@@ -394,7 +412,7 @@ function pause(reason: "hidden" | "idle"): void {
   padInput?.releaseAll();
   tracker?.stop();
   engine()?.Module?.pauseMainLoop?.();
-  void audioContext()?.suspend();
+  applyMute();
   engineDoc()?.exitPointerLock?.();
   const idle = reason === "idle";
   showMessage(
@@ -413,7 +431,7 @@ function resume(): void {
   tracker?.start();
   hideMessage();
   engine()?.Module?.resumeMainLoop?.();
-  if (!muted) void audioContext()?.resume();
+  applyMute();
   if (wantsMouse() && !engineDoc()?.pointerLockElement) mouseHint();
   focusGame();
   noteInput();
@@ -421,6 +439,9 @@ function resume(): void {
 
 function noteInput(): void {
   lastInput = Date.now();
+  // Input in the game is when the engine may first create its audio.
+  const ctx = audioContext();
+  if (ctx && !quietContexts.has(ctx)) window.setTimeout(applyMute, 0);
 }
 
 // ----------------------------------------------------------------- controller
@@ -533,8 +554,7 @@ muteBtn.addEventListener("click", () => {
   muteBtn.setAttribute("aria-pressed", String(muted));
   muteBtn.innerHTML = muted ? ICON_MUTED : ICON_SOUND;
   muteBtn.title = muted ? "Unmute" : "Mute";
-  const ctx = audioContext();
-  if (ctx) void (muted ? ctx.suspend() : ctx.resume());
+  applyMute();
   focusGame();
 });
 

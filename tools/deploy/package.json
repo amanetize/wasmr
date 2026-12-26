@@ -4,6 +4,6 @@
   "description": "Only what the deploy job runs, locked here so its dependencies are exact and reviewed by Dependabot.",
   "license": "GPL-2.0-only",
   "devDependencies": {
-    "wrangler": "4.176.0"
+    "wrangler": "4.177.0"
   }
 }
